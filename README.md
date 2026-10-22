@@ -3,7 +3,9 @@
 A personal Firefox extension that puts every website in dark mode.
 
 - Light pages are inverted (`filter: invert(1) hue-rotate(180deg)`), with images, video, canvases and iframes
-  inverted back so they keep their real colours.
+  inverted back so they keep their real colours. Images are dimmed to 80% so they don't glare; hovering one shows
+  it at full brightness.
+- Big dark blocks on a light page (a black header or footer) are kept as they are instead of turning white.
 - Pages that are already dark are detected and left alone.
 - The toolbar popup turns it off everywhere, or on/off for the current site (including forcing it on a site that
   looks dark already). Per-site choices are remembered.
@@ -47,3 +49,6 @@ Release Firefox only installs signed extensions. Two options for a personal one:
 - Firefox doesn't run extensions on `about:` pages, `addons.mozilla.org` or the PDF viewer.
 - Inversion is a blunt tool: a few sites with unusual layering (CSS background images set from stylesheets, not
   inline styles) may show inverted pictures. Turn the site off from the popup if it looks wrong.
+- A filter makes an element the containing block for its positioned children. That's why `<picture>` is never
+  filtered (it broke images on La Nación and Infobae), but kept dark blocks are, so a `position: fixed` menu
+  inside a dark header could end up misplaced.

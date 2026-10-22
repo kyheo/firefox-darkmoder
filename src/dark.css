@@ -10,19 +10,54 @@ html.darkmoder-on {
   background-color: #fff !important;
 }
 
-html.darkmoder-on img,
-html.darkmoder-on picture,
+/*
+ * Never filter <picture>: a filter makes an element the containing block for
+ * its positioned children, and sites often put an absolutely positioned,
+ * 100%-sized <img> inside an inline <picture>, which then collapses to 0x0.
+ * The <img> inside gets the filter instead.
+ */
 html.darkmoder-on video,
 html.darkmoder-on canvas,
 html.darkmoder-on iframe,
 html.darkmoder-on embed,
-html.darkmoder-on object,
-html.darkmoder-on svg image,
-html.darkmoder-on [style*="background-image"] {
+html.darkmoder-on object {
   filter: invert(1) hue-rotate(180deg) !important;
 }
 
-/* An <img> inside <picture> would otherwise be flipped twice. */
-html.darkmoder-on picture img {
+/*
+ * Pictures are also dimmed so they don't glare on the dark page, and get full
+ * brightness back on hover. brightness() comes first so it acts on the real
+ * colours; after the inversion it would wash them out instead.
+ * The transition sits on :hover only: on the base rule it would also animate
+ * the class being toggled, flashing every image through a grey negative.
+ */
+html.darkmoder-on img,
+html.darkmoder-on svg image,
+html.darkmoder-on [style*="background-image"] {
+  filter: brightness(0.8) invert(1) hue-rotate(180deg) !important;
+}
+html.darkmoder-on img:hover,
+html.darkmoder-on svg image:hover,
+html.darkmoder-on [style*="background-image"]:hover {
+  filter: brightness(1) invert(1) hue-rotate(180deg) !important;
+  transition: filter 0.2s !important;
+}
+
+/*
+ * Parts of a light page that are already dark (a black header or footer),
+ * marked by content.js: invert them back so they keep their own colours.
+ * Inside them nothing needs inverting again.
+ */
+html.darkmoder-on [data-darkmoder-keep] {
+  filter: invert(1) hue-rotate(180deg) !important;
+}
+html.darkmoder-on [data-darkmoder-keep] :is(video, canvas, iframe, embed, object, [data-darkmoder-keep]) {
   filter: none !important;
+}
+html.darkmoder-on [data-darkmoder-keep] :is(img, svg image, [style*="background-image"]) {
+  filter: brightness(0.8) !important;
+}
+html.darkmoder-on [data-darkmoder-keep] :is(img, svg image, [style*="background-image"]):hover {
+  filter: brightness(1) !important;
+  transition: filter 0.2s !important;
 }
