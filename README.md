@@ -22,7 +22,7 @@ A personal Firefox extension that puts every website in dark mode.
 
 ```
 src/
-  manifest.json      Manifest V3, Firefox 128+
+  manifest.json      Manifest V3, Firefox 142+
   dark.css           the inversion rules, gated on <html class="darkmoder-on">
   content.js         decides per page whether to add that class
   settings.js        storage helpers shared by every script
