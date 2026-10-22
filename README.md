@@ -30,6 +30,8 @@ src/
   popup/             toolbar popup
   options/           ignored-sites list
   icons/icon.svg
+tests/               unit tests for settings.js (node --test)
+scripts/check        all checks; .githooks/pre-push runs it
 ```
 
 ## Try it
@@ -39,6 +41,22 @@ src/
 3. After editing files, press **Reload** on that page.
 
 A temporary add-on disappears when Firefox restarts.
+
+## Checks
+
+`scripts/check` runs everything and stops at the first failure:
+
+- tests: `node --test` (the ignore-rule matching in `settings.js`)
+- `web-ext lint --source-dir=src`: manifest, permissions and risky code (`innerHTML`, `eval`, remote scripts)
+- gitleaks: secrets in files and git history
+
+Node is only a dev tool (the extension has no dependencies); without it, or without gitleaks, those steps are
+skipped with a note. GitHub Actions (`.github/workflows/tests.yml`) runs all of them on every push and pull
+request, and Dependabot keeps the actions up to date once a month. web-ext is pinned in both `scripts/check` and
+the workflow; bump the two together.
+
+Run the checks before every push with `git config core.hooksPath .githooks` (once per clone);
+`git push --no-verify` skips them once.
 
 ## Install it permanently
 

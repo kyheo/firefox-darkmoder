@@ -1,0 +1,33 @@
+#!/usr/bin/env bash
+# Tests, extension lint and secret scan. Runs before every push (.githooks/pre-push) and by hand any time:
+# scripts/check. GitHub Actions runs the same checks (.github/workflows/tests.yml).
+# Node is only a dev tool here (the extension itself has no dependencies); without it the Node steps are skipped
+# with a note, and CI still runs them.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+
+# Keep in step with .github/workflows/tests.yml.
+WEB_EXT=web-ext@10.8.0
+
+echo '== Tests (node --test)'
+if command -v node >/dev/null 2>&1; then
+    node --test
+else
+    echo 'node not installed (brew install node): skipped here, CI still runs it'
+fi
+
+echo '== Manifest, permissions and risky code (web-ext lint)'
+if command -v npx >/dev/null 2>&1; then
+    npx --yes "$WEB_EXT" lint --source-dir=src
+else
+    echo 'npx not installed (comes with node): skipped here, CI still runs it'
+fi
+
+echo '== Secrets in files and git history (gitleaks)'
+if command -v gitleaks >/dev/null 2>&1; then
+    # Local branches and tags only, i.e. what can be pushed. Remote-tracking refs (origin/...) are only copies of
+    # GitHub, which can still hold history that the push is about to replace (e.g. after cleaning it).
+    gitleaks git --no-banner --redact --log-opts='--branches --tags' .
+else
+    echo 'gitleaks not installed (brew install gitleaks): skipped here, CI still runs it'
+fi

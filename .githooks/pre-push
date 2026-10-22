@@ -1,0 +1,5 @@
+#!/bin/sh
+# Runs scripts/check before every push and stops the push if it fails. Enabled per clone with:
+#   git config core.hooksPath .githooks
+# Skip it once (e.g. to push work in progress): git push --no-verify
+exec "$(git rev-parse --show-toplevel)/scripts/check"
