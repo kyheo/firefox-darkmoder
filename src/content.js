@@ -11,24 +11,44 @@ root.classList.add(CLASS);
 let settings = null;
 let pageIsDark = false;
 
+// Luminance (0-1) of a computed colour, or null when it is (mostly) transparent.
+function luminanceOf(color) {
+  const m = color.match(/[\d.]+/g);
+  if (!m) return null;
+  const [r, g, b, a = 1] = m.map(Number);
+  if (a < 0.5) return null;
+  return (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255;
+}
+
 // Whether an element paints its own dark background. Filters don't change
 // computed colours, so this sees the page's colours, not ours.
 // Returns null when the background is (mostly) transparent.
 function isDarkBackground(el) {
-  const m = getComputedStyle(el).backgroundColor.match(/[\d.]+/g);
-  if (!m) return null;
-  const [r, g, b, a = 1] = m.map(Number);
-  if (a < 0.5) return null;
-  const luminance = (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255;
-  return luminance < 0.4;
+  const luminance = luminanceOf(getComputedStyle(el).backgroundColor);
+  return luminance === null ? null : luminance < 0.4;
 }
 
-// The page's own background.
+// Sites that follow the system switch theme when it does; so do we.
+const systemDark = matchMedia("(prefers-color-scheme: dark)");
+
+// Whether the page is dark already, so it should be left alone.
 function detectDarkPage() {
+  // Colours, not declarations: a site with a dark mode of its own (one that
+  // follows the system, say) shows up here once it has switched. Declarations
+  // aren't enough: Home Assistant has a prefers-color-scheme: dark rule but
+  // stays light when its own theme setting says so.
+  // First the page's own background.
   for (const el of [document.body, root]) {
     if (!el) continue;
     const dark = isDarkBackground(el);
     if (dark !== null) return dark; // transparent: look at the next element up
+  }
+  // No solid background (a wallpaper behind see-through panels, as in frosted
+  // glass themes): light text means a dark design.
+  for (const el of [document.body, root]) {
+    if (!el) continue;
+    const luminance = luminanceOf(getComputedStyle(el).color);
+    if (luminance !== null) return luminance > 0.6;
   }
   return false; // nothing painted: the browser default is white
 }
@@ -71,17 +91,6 @@ function apply() {
   markDarkRegions();
 }
 
-// Headers, footers and cards often render after load; look again at most once
-// a second while the page keeps changing. Only childList, so our own
-// attribute changes don't retrigger it.
-let rescan = null;
-new MutationObserver(() => {
-  rescan ??= setTimeout(() => {
-    rescan = null;
-    markDarkRegions();
-  }, 1000);
-}).observe(root, { childList: true, subtree: true });
-
 loadSettings().then((s) => {
   settings = s;
   apply();
@@ -96,8 +105,22 @@ if (document.readyState === "loading") {
 } else {
   checkPage();
 }
-// Some sites switch theme from script after load.
 window.addEventListener("load", checkPage, { once: true });
+
+// Look again, at most once a second while the page keeps changing: headers,
+// footers and cards often render after load, and apps like Home Assistant
+// switch theme from script by changing <html>'s style or class. Not watching
+// other attributes, so our own data-darkmoder-keep changes don't retrigger it.
+let rescan = null;
+const scheduleCheck = () => {
+  rescan ??= setTimeout(() => {
+    rescan = null;
+    checkPage();
+  }, 1000);
+};
+new MutationObserver(scheduleCheck).observe(root, { childList: true, subtree: true });
+new MutationObserver(scheduleCheck).observe(root, { attributes: true, attributeFilter: ["style", "class"] });
+systemDark.addEventListener("change", checkPage);
 
 browser.storage.onChanged.addListener(async (_changes, area) => {
   if (area !== "local") return;

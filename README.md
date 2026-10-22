@@ -3,10 +3,13 @@
 A personal Firefox extension that puts every website in dark mode.
 
 - Light pages are inverted (`filter: invert(1) hue-rotate(180deg)`), with images, video, canvases and iframes
-  inverted back so they keep their real colours. Images are dimmed to 80% so they don't glare; hovering one shows
+  inverted back so they keep their real colours. Images are dimmed to 65% so they don't glare; hovering one shows
   it at full brightness.
 - Big dark blocks on a light page (a black header or footer) are kept as they are instead of turning white.
-- Pages that are already dark are detected and left alone.
+- Pages that are already dark are detected and left alone, judged by the colours they actually show: their
+  background, or their text colour when the background is see-through (wallpaper themes such as Home Assistant's
+  frosted glass). Sites with their own dark mode count once they've switched to it, and the check reruns when the
+  system theme or the page's theme changes.
 - The toolbar popup turns it off everywhere, or on/off for the current site (including forcing it on a site that
   looks dark already). Per-site choices are remembered.
 - `Alt+Shift+D` toggles the current site.
