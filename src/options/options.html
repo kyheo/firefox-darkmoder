@@ -1,0 +1,26 @@
+<!doctype html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <title>Darkmoder settings</title>
+    <link rel="stylesheet" href="options.css" />
+  </head>
+  <body>
+    <h1>Ignored sites</h1>
+    <p>Darkmoder leaves these pages as they are. One per line:</p>
+    <ul>
+      <li><code>example.com</code>: the site and all its subdomains</li>
+      <li><code>news.example.com</code>: just that subdomain (and its own subdomains)</li>
+      <li><code>example.com/live</code>: only pages under that path</li>
+      <li><code>homeassistant.local:8123</code>: only that port</li>
+    </ul>
+    <p>Sites you switch off from the popup or with Alt+Shift+D show up here too.</p>
+    <textarea id="rules" rows="14" spellcheck="false" autocomplete="off"></textarea>
+    <div class="actions">
+      <button id="save">Save</button>
+      <span id="status" role="status"></span>
+    </div>
+    <script src="../settings.js"></script>
+    <script src="options.js"></script>
+  </body>
+</html>

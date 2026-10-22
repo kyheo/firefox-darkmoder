@@ -12,6 +12,10 @@ A personal Firefox extension that puts every website in dark mode.
   system theme or the page's theme changes.
 - The toolbar popup turns it off everywhere, or on/off for the current site (including forcing it on a site that
   looks dark already). Per-site choices are remembered.
+- **Ignored sites** (popup button, or `about:addons` → Darkmoder → Preferences) lists the pages it leaves alone,
+  one rule per line: a domain (`example.com`, which includes its subdomains), a domain with a path
+  (`example.com/live`), or a host with a port (`homeassistant.local:8123`). Sites switched off from the popup are
+  in the same list.
 - `Alt+Shift+D` toggles the current site.
 
 ## Layout
@@ -24,6 +28,7 @@ src/
   settings.js        storage helpers shared by every script
   background.js      keyboard shortcut
   popup/             toolbar popup
+  options/           ignored-sites list
   icons/icon.svg
 ```
 

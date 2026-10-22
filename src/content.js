@@ -85,7 +85,7 @@ function apply() {
   if (!settings) return;
   const on =
     settings.enabled &&
-    !settings.disabledSites.includes(host) &&
+    !matchingRule(location.href, settings.disabledSites) &&
     (!pageIsDark || settings.forcedSites.includes(host));
   root.classList.toggle(CLASS, on);
   markDarkRegions();
@@ -109,8 +109,10 @@ window.addEventListener("load", checkPage, { once: true });
 
 // Look again, at most once a second while the page keeps changing: headers,
 // footers and cards often render after load, and apps like Home Assistant
-// switch theme from script by changing <html>'s style or class. Not watching
-// other attributes, so our own data-darkmoder-keep changes don't retrigger it.
+// switch theme from script by changing <html>'s style or class. Sites that
+// change page without reloading also change the DOM, so rules with a path
+// are rechecked too. Not watching other attributes, so our own
+// data-darkmoder-keep changes don't retrigger it.
 let rescan = null;
 const scheduleCheck = () => {
   rescan ??= setTimeout(() => {

@@ -27,6 +27,10 @@
       "all_frames": false
     }
   ],
+  "options_ui": {
+    "page": "options/options.html",
+    "open_in_tab": true
+  },
   "action": {
     "default_title": "Darkmoder",
     "default_icon": "icons/icon.svg",

@@ -26,12 +26,19 @@ async function render() {
   }
 
   hostLabel.textContent = host;
-  siteBox.disabled = !s.enabled;
   siteBox.checked = status.active;
-  note.textContent =
-    status.pageIsDark && !status.active && !s.disabledSites.includes(host)
-      ? "This site is already dark, so it's left alone. Tick the box to invert it anyway."
-      : "";
+  const rule = matchingRule(tab.url, s.disabledSites);
+  // The checkbox only adds and removes this exact hostname; a broader rule is
+  // changed in the options page.
+  const broaderRule = rule && rule !== host;
+  siteBox.disabled = !s.enabled || broaderRule;
+  if (broaderRule) {
+    note.textContent = `Ignored by the rule "${rule}". Change it under Ignored sites.`;
+  } else if (status.pageIsDark && !status.active && !rule) {
+    note.textContent = "This site is already dark, so it's left alone. Tick the box to invert it anyway.";
+  } else {
+    note.textContent = "";
+  }
   siteBox.onchange = async () => {
     await setSite(host, siteBox.checked, { force: siteBox.checked && status.pageIsDark });
     render();
@@ -41,6 +48,11 @@ async function render() {
 enabledBox.onchange = async () => {
   await browser.storage.local.set({ enabled: enabledBox.checked });
   render();
+};
+
+document.getElementById("options").onclick = () => {
+  browser.runtime.openOptionsPage();
+  window.close();
 };
 
 render();
