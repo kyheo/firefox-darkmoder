@@ -3,4 +3,5 @@
 *.zip
 web-ext-artifacts/
 .web-extension-id
+.amo-upload-uuid
 .handoff/
