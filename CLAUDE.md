@@ -1,0 +1,13 @@
+# Darkmoder
+
+Personal Firefox extension (Manifest V3, Firefox 128+) that darkens websites. Only for the owner: no store
+listing, no build step, no dependencies. See `README.md` for layout and how to load it.
+
+- Plain JavaScript, no bundler: the extension is the `src/` folder as-is.
+- `settings.js` is loaded before the other scripts (manifest `js`/`scripts` lists, `<script>` in the popup) and
+  provides `loadSettings`, `setSite`, `hostnameOf` as globals. Keep storage access in there.
+- `content.js` adds `darkmoder-on` to `<html>` at `document_start` and removes it once it knows the page should
+  stay as is; this avoids a white flash. Keep that order.
+- All styling lives in `dark.css`, gated on `html.darkmoder-on`, with `!important`.
+- Test by loading `src/manifest.json` as a temporary add-on in `about:debugging`. If `web-ext` is installed,
+  `web-ext lint --source-dir=src` checks the manifest.

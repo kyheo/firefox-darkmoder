@@ -1,0 +1,41 @@
+{
+  "manifest_version": 3,
+  "name": "Darkmoder",
+  "version": "0.1.0",
+  "description": "Personal dark mode for every site: inverts light pages, leaves already-dark ones alone.",
+  "browser_specific_settings": {
+    "gecko": {
+      "id": "darkmoder@marrese.local",
+      "strict_min_version": "128.0"
+    }
+  },
+  "icons": {
+    "48": "icons/icon.svg",
+    "96": "icons/icon.svg"
+  },
+  "permissions": ["storage", "tabs"],
+  "host_permissions": ["<all_urls>"],
+  "background": {
+    "scripts": ["settings.js", "background.js"]
+  },
+  "content_scripts": [
+    {
+      "matches": ["<all_urls>"],
+      "css": ["dark.css"],
+      "js": ["settings.js", "content.js"],
+      "run_at": "document_start",
+      "all_frames": false
+    }
+  ],
+  "action": {
+    "default_title": "Darkmoder",
+    "default_icon": "icons/icon.svg",
+    "default_popup": "popup/popup.html"
+  },
+  "commands": {
+    "toggle-site": {
+      "suggested_key": { "default": "Alt+Shift+D" },
+      "description": "Toggle dark mode on the current site"
+    }
+  }
+}
