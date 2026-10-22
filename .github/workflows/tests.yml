@@ -1,0 +1,43 @@
+# Runs the tests, extension lint and secret scan (as scripts/check does locally) on every push (any branch) and pull
+# request. Linux only: free minutes count 1x there (macOS counts 10x on a private repo).
+name: tests
+
+on:
+  push:
+  pull_request:
+
+# Read-only token: the code, and the pull request's commits (which gitleaks-action lists on PR runs).
+permissions:
+  contents: read
+  pull-requests: read
+
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+
+      - name: Tests (node --test)
+        run: node --test
+
+      # Same version as WEB_EXT in scripts/check; Dependabot doesn't see it, so bump both by hand.
+      - name: Manifest, permissions and risky code (web-ext lint)
+        run: npx --yes web-ext@10.8.0 lint --source-dir=src
+
+  security:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0  # the whole history, for gitleaks
+
+      - name: Secrets in files and git history (gitleaks)
+        uses: gitleaks/gitleaks-action@v3
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
