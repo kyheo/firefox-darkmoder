@@ -1,0 +1,28 @@
+/*
+ * Dark mode by inversion: invert the whole page, then invert media back so
+ * photos and videos keep their real colours. hue-rotate(180deg) keeps hues
+ * (a red link stays reddish) after the inversion flips them.
+ * Everything is gated on the class content.js puts on <html>.
+ */
+html.darkmoder-on {
+  filter: invert(1) hue-rotate(180deg) !important;
+  /* A transparent root would invert to nothing; give it white to invert to black. */
+  background-color: #fff !important;
+}
+
+html.darkmoder-on img,
+html.darkmoder-on picture,
+html.darkmoder-on video,
+html.darkmoder-on canvas,
+html.darkmoder-on iframe,
+html.darkmoder-on embed,
+html.darkmoder-on object,
+html.darkmoder-on svg image,
+html.darkmoder-on [style*="background-image"] {
+  filter: invert(1) hue-rotate(180deg) !important;
+}
+
+/* An <img> inside <picture> would otherwise be flipped twice. */
+html.darkmoder-on picture img {
+  filter: none !important;
+}

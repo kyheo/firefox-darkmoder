@@ -1,0 +1,49 @@
+# Darkmoder
+
+A personal Firefox extension that puts every website in dark mode.
+
+- Light pages are inverted (`filter: invert(1) hue-rotate(180deg)`), with images, video, canvases and iframes
+  inverted back so they keep their real colours.
+- Pages that are already dark are detected and left alone.
+- The toolbar popup turns it off everywhere, or on/off for the current site (including forcing it on a site that
+  looks dark already). Per-site choices are remembered.
+- `Alt+Shift+D` toggles the current site.
+
+## Layout
+
+```
+src/
+  manifest.json      Manifest V3, Firefox 128+
+  dark.css           the inversion rules, gated on <html class="darkmoder-on">
+  content.js         decides per page whether to add that class
+  settings.js        storage helpers shared by every script
+  background.js      keyboard shortcut
+  popup/             toolbar popup
+  icons/icon.svg
+```
+
+## Try it
+
+1. Open `about:debugging#/runtime/this-firefox`.
+2. **Load Temporary Add-on…** and pick `src/manifest.json`.
+3. After editing files, press **Reload** on that page.
+
+A temporary add-on disappears when Firefox restarts.
+
+## Install it permanently
+
+Release Firefox only installs signed extensions. Two options for a personal one:
+
+- **Sign it unlisted on AMO** (keeps your normal Firefox): create API keys at
+  <https://addons.mozilla.org/developers/addon/api/key/>, then with Mozilla's `web-ext` tool:
+  `web-ext sign --channel=unlisted --source-dir=src --api-key=... --api-secret=...`.
+  It returns a signed `.xpi`; open it in Firefox to install. Unlisted means it isn't published anywhere.
+  Bump `version` in `manifest.json` before each new signing.
+- **Firefox Developer Edition or Nightly**: set `xpinstall.signatures.required` to `false` in `about:config`, zip
+  the contents of `src/` and install the zip from `about:addons` → gear → *Install Add-on From File*.
+
+## Limits
+
+- Firefox doesn't run extensions on `about:` pages, `addons.mozilla.org` or the PDF viewer.
+- Inversion is a blunt tool: a few sites with unusual layering (CSS background images set from stylesheets, not
+  inline styles) may show inverted pictures. Turn the site off from the popup if it looks wrong.

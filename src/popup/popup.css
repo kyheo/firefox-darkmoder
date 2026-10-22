@@ -1,0 +1,29 @@
+body {
+  font: 13px system-ui, sans-serif;
+  margin: 0;
+  padding: 12px 14px;
+  width: 240px;
+  color: #e6e6e6;
+  background: #1e1e22;
+}
+h1 {
+  font-size: 14px;
+  margin: 0 0 10px;
+}
+label {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  margin: 6px 0;
+}
+#host {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+#note {
+  color: #9a9aa2;
+  margin: 8px 0 0;
+}
+#note:empty {
+  display: none;
+}
