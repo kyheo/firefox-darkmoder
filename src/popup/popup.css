@@ -27,3 +27,6 @@ label {
 #note:empty {
   display: none;
 }
+#options {
+  margin-top: 10px;
+}
