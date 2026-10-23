@@ -1,0 +1,37 @@
+#!/usr/bin/env bash
+# Signs the extension unlisted on AMO and leaves the signed .xpi in web-ext-artifacts/. Unlisted means it isn't
+# published anywhere; open the .xpi in Firefox to install it. Usage: scripts/publish
+# Needs the AMO API key and secret (https://addons.mozilla.org/developers/addon/api/key/) in WEB_EXT_API_KEY and
+# WEB_EXT_API_SECRET, which web-ext reads itself. Set them in your shell profile, never in this repo.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+
+# Keep in step with scripts/check and .github/workflows/tests.yml.
+WEB_EXT=web-ext@10.8.0
+
+missing=()
+for var in WEB_EXT_API_KEY WEB_EXT_API_SECRET; do
+    [[ -n "${!var:-}" ]] || missing+=("$var")
+done
+if (( ${#missing[@]} )); then
+    echo "Error: ${missing[*]} not set; add them to your shell profile." >&2
+    exit 1
+fi
+
+# Sign exactly what's committed, so every signed version can be found in git.
+if [[ -n "$(git status --porcelain)" ]]; then
+    echo 'Error: uncommitted changes; commit or stash them first.' >&2
+    exit 1
+fi
+
+# AMO refuses a version it has signed before.
+version=$(node -p 'require("./src/manifest.json").version')
+if compgen -G "web-ext-artifacts/*-$version.xpi" >/dev/null; then
+    echo "Error: $version is already signed (web-ext-artifacts/); bump version in src/manifest.json." >&2
+    exit 1
+fi
+
+scripts/check
+
+echo "== Signing $version (web-ext sign, unlisted)"
+npx --yes "$WEB_EXT" sign --channel=unlisted --source-dir=src
