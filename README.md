@@ -32,6 +32,7 @@ src/
   icons/             icon.svg (on), icon-off.svg (off: toolbar default)
 tests/               unit tests for settings.js (node --test)
 scripts/check        all checks; .githooks/pre-push runs it
+scripts/publish      sign unlisted on AMO (see Install it permanently)
 ```
 
 ## Try it
@@ -53,7 +54,7 @@ A temporary add-on disappears when Firefox restarts.
 Node is only a dev tool (the extension has no dependencies); without it, or without gitleaks, those steps are
 skipped with a note. GitHub Actions (`.github/workflows/tests.yml`) runs all of them on every push and pull
 request, and Dependabot keeps the actions up to date once a month. web-ext is pinned in both `scripts/check` and
-the workflow; bump the two together.
+the workflow (and `scripts/publish`); bump them together.
 
 Run the checks before every push with `git config core.hooksPath .githooks` (once per clone);
 `git push --no-verify` skips them once.
@@ -63,10 +64,11 @@ Run the checks before every push with `git config core.hooksPath .githooks` (onc
 Release Firefox only installs signed extensions. Two options for a personal one:
 
 - **Sign it unlisted on AMO** (keeps your normal Firefox): create API keys at
-  <https://addons.mozilla.org/developers/addon/api/key/>, then with Mozilla's `web-ext` tool:
-  `web-ext sign --channel=unlisted --source-dir=src --api-key=... --api-secret=...`.
-  It returns a signed `.xpi`; open it in Firefox to install. Unlisted means it isn't published anywhere.
-  Bump `version` in `manifest.json` before each new signing.
+  <https://addons.mozilla.org/developers/addon/api/key/> and export them as `WEB_EXT_API_KEY` and
+  `WEB_EXT_API_SECRET` in your shell profile. Bump `version` in `manifest.json`, commit, then run
+  `scripts/publish`: it runs `scripts/check`, then `web-ext sign --channel=unlisted`, and refuses to start with
+  uncommitted changes, missing keys or an already-signed version. The signed `.xpi` lands in
+  `web-ext-artifacts/`; open it in Firefox to install. Unlisted means it isn't published anywhere.
 - **Firefox Developer Edition or Nightly**: set `xpinstall.signatures.required` to `false` in `about:config`, zip
   the contents of `src/` and install the zip from `about:addons` → gear → *Install Add-on From File*.
 

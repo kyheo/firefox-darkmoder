@@ -6,7 +6,7 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
-# Keep in step with .github/workflows/tests.yml.
+# Keep in step with .github/workflows/tests.yml and scripts/publish.
 WEB_EXT=web-ext@10.8.0
 
 echo '== Tests (node --test)'
