@@ -1,3 +1,14 @@
+// Toolbar icon: yellow moon where dark mode is applied, gray elsewhere (the
+// manifest default, which also covers pages Firefox keeps extensions off).
+// The content script reports each change; Firefox resets per-tab icons when
+// the tab navigates.
+
+browser.runtime.onMessage.addListener((msg, sender) => {
+  if (msg?.type !== "darkmoder-active" || sender.tab?.id == null || sender.frameId !== 0) return;
+  const path = msg.active ? "icons/icon.svg" : "icons/icon-off.svg";
+  browser.action.setIcon({ tabId: sender.tab.id, path });
+});
+
 // Keyboard shortcut: flip dark mode for the current tab's site.
 
 browser.commands.onCommand.addListener(async (command) => {

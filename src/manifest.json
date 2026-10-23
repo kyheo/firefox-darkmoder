@@ -36,7 +36,7 @@
   },
   "action": {
     "default_title": "Darkmoder",
-    "default_icon": "icons/icon.svg",
+    "default_icon": "icons/icon-off.svg",
     "default_popup": "popup/popup.html"
   },
   "commands": {

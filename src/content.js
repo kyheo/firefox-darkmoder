@@ -89,7 +89,24 @@ function apply() {
     (!pageIsDark || settings.forcedSites.includes(host));
   root.classList.toggle(CLASS, on);
   markDarkRegions();
+  reportState(on);
 }
+
+// Tell the background script, which colours this tab's toolbar icon.
+let reported = null;
+function reportState(on) {
+  if (on === reported) return;
+  reported = on;
+  browser.runtime.sendMessage({ type: "darkmoder-active", active: on }).catch(() => {});
+}
+// A page restored from the back/forward cache keeps its state but the tab's
+// icon was reset by the navigation away from it.
+window.addEventListener("pageshow", (e) => {
+  if (!e.persisted || reported === null) return;
+  const on = reported;
+  reported = null;
+  reportState(on);
+});
 
 loadSettings().then((s) => {
   settings = s;

@@ -26,10 +26,10 @@ src/
   dark.css           the inversion rules, gated on <html class="darkmoder-on">
   content.js         decides per page whether to add that class
   settings.js        storage helpers shared by every script
-  background.js      keyboard shortcut
+  background.js      toolbar icon colour, keyboard shortcut
   popup/             toolbar popup
   options/           ignored-sites list
-  icons/icon.svg
+  icons/             icon.svg (on), icon-off.svg (off: toolbar default)
 tests/               unit tests for settings.js (node --test)
 scripts/check        all checks; .githooks/pre-push runs it
 ```
