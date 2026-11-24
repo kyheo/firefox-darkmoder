@@ -31,8 +31,10 @@ async function render() {
   // The checkbox only adds and removes this exact hostname; a broader rule is
   // changed in the options page.
   const broaderRule = rule && rule !== host;
-  siteBox.disabled = !s.enabled || broaderRule;
-  if (broaderRule) {
+  siteBox.disabled = !s.enabled || !status.systemDark || broaderRule;
+  if (!status.systemDark) {
+    note.textContent = "The system is in light mode, so pages are left alone.";
+  } else if (broaderRule) {
     note.textContent = `Ignored by the rule "${rule}". Change it under Ignored sites.`;
   } else if (status.pageIsDark && !status.active && !rule) {
     note.textContent = "This site is already dark, so it's left alone. Tick the box to invert it anyway.";

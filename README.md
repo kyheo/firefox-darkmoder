@@ -1,7 +1,9 @@
 # Darkmoder
 
-A personal Firefox extension that puts every website in dark mode.
+A personal Firefox extension that puts every website in dark mode while the system is in dark mode.
 
+- It follows the system theme, switching open pages as soon as it changes. In light mode every page is left alone,
+  including sites forced on.
 - Light pages are inverted (`filter: invert(1) hue-rotate(180deg)`), with images, video, canvases and iframes
   inverted back so they keep their real colours. Images are dimmed to 65% so they don't glare; hovering one shows
   it at full brightness.
@@ -75,6 +77,9 @@ Release Firefox only installs signed extensions. Two options for a personal one:
 ## Limits
 
 - Firefox doesn't run extensions on `about:` pages, `addons.mozilla.org` or the PDF viewer.
+- The system theme is read through `prefers-color-scheme`, so Firefox's *Settings → Website appearance* (and a dark
+  or light Firefox theme) can override it. With `privacy.resistFingerprinting` on, Firefox always reports light and
+  Darkmoder stays off.
 - Inversion is a blunt tool: a few sites with unusual layering (CSS background images set from stylesheets, not
   inline styles) may show inverted pictures. Turn the site off from the popup if it looks wrong.
 - A filter makes an element the containing block for its positioned children. That's why `<picture>` is never

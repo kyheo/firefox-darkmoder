@@ -1,12 +1,16 @@
-// Runs at document_start on every page. Turns the inversion on straight away
-// (so a light page never flashes white), then corrects once settings load and
-// once the page's own colours are known.
+// Runs at document_start on every page. While the system is in dark mode, turns
+// the inversion on straight away (so a light page never flashes white), then
+// corrects once settings load and once the page's own colours are known.
 
 const CLASS = "darkmoder-on";
 const root = document.documentElement;
 const host = location.hostname;
 
-root.classList.add(CLASS);
+// Nothing is inverted while the system is in light mode. Sites that follow the
+// system switch theme when it does; so do we.
+const systemDark = matchMedia("(prefers-color-scheme: dark)");
+
+if (systemDark.matches) root.classList.add(CLASS);
 
 let settings = null;
 let pageIsDark = false;
@@ -27,9 +31,6 @@ function isDarkBackground(el) {
   const luminance = luminanceOf(getComputedStyle(el).backgroundColor);
   return luminance === null ? null : luminance < 0.4;
 }
-
-// Sites that follow the system switch theme when it does; so do we.
-const systemDark = matchMedia("(prefers-color-scheme: dark)");
 
 // Whether the page is dark already, so it should be left alone.
 function detectDarkPage() {
@@ -84,6 +85,7 @@ function markDarkRegions() {
 function apply() {
   if (!settings) return;
   const on =
+    systemDark.matches &&
     settings.enabled &&
     !matchingRule(location.href, settings.disabledSites) &&
     (!pageIsDark || settings.forcedSites.includes(host));
@@ -150,6 +152,10 @@ browser.storage.onChanged.addListener(async (_changes, area) => {
 // The popup asks each tab what it decided, to show "already dark" etc.
 browser.runtime.onMessage.addListener((msg) => {
   if (msg?.type === "darkmoder-status") {
-    return Promise.resolve({ active: root.classList.contains(CLASS), pageIsDark });
+    return Promise.resolve({
+      active: root.classList.contains(CLASS),
+      pageIsDark,
+      systemDark: systemDark.matches,
+    });
   }
 });
