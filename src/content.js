@@ -33,49 +33,91 @@ const KEEP = "data-darkmoder-keep";
 // elements whose image comes from a stylesheet are marked here.
 const BG = "data-darkmoder-bg";
 
-function markDarkRegions() {
-  const keep = new Set();
-  const bg = new Set();
-  if (root.classList.contains(CLASS) && document.body) {
-    // A dark page that is inverted anyway (forced) is meant to be flipped whole.
-    const findKeep = !pageIsDark;
-    let lastKeep = null;
-    // Document order: a block's descendants come right after it, so checking
-    // the last marked block is enough to mark only the outermost ones.
-    for (const el of document.body.querySelectorAll("*")) {
-      const style = getComputedStyle(el);
-      if (findKeep && !lastKeep?.contains(el) && isDarkBackgroundColor(style.backgroundColor)) {
-        const rect = el.getBoundingClientRect();
-        if (isBigBlock(rect.width, rect.height, window.innerWidth)) {
-          keep.add(el);
-          lastKeep = el;
-          continue; // inverted back already: its background needs nothing more
-        }
-      }
-      // The url() check first spares a layout read for every other element.
-      if (
-        style.backgroundImage.includes("url(") &&
-        isBackgroundPicture(style.backgroundImage, el.getBoundingClientRect().height, window.innerHeight)
-      ) {
-        bg.add(el);
-      }
+// Works out the marks for els, in document order, into out (element ->
+// { keep, bg }). keptAbove is a kept block that contains them all, if any.
+// Only the outermost dark blocks are kept: a block's descendants come right
+// after it, so checking the last kept block is enough.
+function decideMarks(els, keptAbove, out) {
+  // A dark page that is inverted anyway (forced) is meant to be flipped whole.
+  const findKeep = !pageIsDark;
+  let lastKeep = keptAbove;
+  for (const el of els) {
+    const style = getComputedStyle(el);
+    let keep = false;
+    if (findKeep && !lastKeep?.contains(el) && isDarkBackgroundColor(style.backgroundColor)) {
+      const rect = el.getBoundingClientRect();
+      keep = isBigBlock(rect.width, rect.height, window.innerWidth);
+      if (keep) lastKeep = el;
     }
-  }
-  syncMarks(KEEP, keep);
-  syncMarks(BG, bg);
-}
-
-// Put attr on exactly the elements in marked, touching only those that change.
-function syncMarks(attr, marked) {
-  for (const el of document.querySelectorAll(`[${attr}]`)) {
-    if (!marked.has(el)) el.removeAttribute(attr);
-  }
-  for (const el of marked) {
-    if (!el.hasAttribute(attr)) el.setAttribute(attr, "");
+    // A kept block is inverted back already: its background needs nothing
+    // more. The url() check first spares a layout read for every other element.
+    const bg =
+      !keep &&
+      style.backgroundImage.includes("url(") &&
+      isBackgroundPicture(style.backgroundImage, el.getBoundingClientRect().height, window.innerHeight);
+    out.set(el, { keep, bg });
   }
 }
 
-function apply() {
+// Written after all the reading: a change of attribute invalidates styles, so
+// writing as we go would make every following read recompute them.
+function writeMarks(out) {
+  for (const [el, { keep, bg }] of out) {
+    el.toggleAttribute(KEEP, keep);
+    el.toggleAttribute(BG, bg);
+  }
+}
+
+// Every element on the page, from scratch.
+function markAll(on) {
+  const out = new Map();
+  if (on && document.body) decideMarks(document.body.querySelectorAll("*"), null, out);
+  for (const el of document.querySelectorAll(`[${KEEP}], [${BG}]`)) {
+    if (!out.has(el)) out.set(el, { keep: false, bg: false });
+  }
+  writeMarks(out);
+}
+
+// What changed since the last pass, gathered by the MutationObserver below.
+// Added elements are new: they and everything inside them are looked at.
+// Elements that gained or lost children may have grown or shrunk, and so may
+// their ancestors, so those are looked at too, but not their other children.
+const changedParents = new Set();
+const addedElements = new Set();
+
+function markChanged() {
+  const { body } = document;
+  if (!body) return;
+  const out = new Map();
+  // Ancestors up to <body>, which is never marked. All of them, so that
+  // whether one is inside a kept block is decided here too.
+  const chain = new Set();
+  for (const parent of changedParents) {
+    if (!body.contains(parent)) continue;
+    for (let el = parent; el !== body; el = el.parentElement) chain.add(el);
+  }
+  const documentOrder = (a, b) => (a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1);
+  decideMarks([...chain].sort(documentOrder), null, out);
+  for (const added of addedElements) {
+    if (!body.contains(added)) continue;
+    // Inside another added element: done with that one.
+    let keptAbove = null;
+    let nested = false;
+    for (let el = added.parentElement; el && el !== body; el = el.parentElement) {
+      if (addedElements.has(el)) nested = true;
+      // Every ancestor is in the chain (its parent gained a child), so out knows.
+      if (!keptAbove && out.get(el)?.keep) keptAbove = el;
+    }
+    if (!nested) decideMarks([added, ...added.querySelectorAll("*")], keptAbove, out);
+  }
+  writeMarks(out);
+}
+
+// The on/off decision and pageIsDark that the marks were worked out for. When
+// either changes, every mark has to be worked out again.
+let markedFor = null;
+
+function apply({ onlyChanged = false } = {}) {
   if (!settings) return;
   const on = shouldInvert({
     systemDark: systemDark.matches,
@@ -85,7 +127,12 @@ function apply() {
     forced: settings.forcedSites.includes(host),
   });
   root.classList.toggle(CLASS, on);
-  markDarkRegions();
+  const state = `${on}/${pageIsDark}`;
+  if (!onlyChanged || state !== markedFor) markAll(on);
+  else if (on) markChanged();
+  markedFor = state;
+  changedParents.clear();
+  addedElements.clear();
   reportState(on);
 }
 
@@ -110,7 +157,9 @@ loadSettings().then((s) => {
   apply();
 });
 
+let lastFullCheck = 0;
 function checkPage() {
+  lastFullCheck = performance.now();
   pageIsDark = detectDarkPage();
   apply();
 }
@@ -121,21 +170,70 @@ if (document.readyState === "loading") {
 }
 window.addEventListener("load", checkPage, { once: true });
 
-// Look again, at most once a second while the page keeps changing: headers,
-// footers and cards often render after load, and apps like Home Assistant
-// switch theme from script by changing <html>'s style or class. Sites that
-// change page without reloading also change the DOM, so rules with a path
-// are rechecked too. Not watching other attributes, so our own
-// data-darkmoder-keep changes don't retrigger it.
-let rescan = null;
-const scheduleCheck = () => {
-  rescan ??= setTimeout(() => {
-    rescan = null;
-    checkPage();
-  }, 1000);
-};
-new MutationObserver(scheduleCheck).observe(root, { childList: true, subtree: true });
-new MutationObserver(scheduleCheck).observe(root, { attributes: true, attributeFilter: ["style", "class"] });
+// Look again while the page keeps changing: headers, footers and cards often
+// render after load, and sites that change page without reloading change the
+// DOM (so rules with a path are rechecked too). The work waits for the browser
+// to be idle (at most a second), so it doesn't hold up the page's own.
+const whenIdle = (fn) => requestIdleCallback(fn, { timeout: 1000 });
+
+// Usually only what changed is looked at again: on a busy page (a feed, a
+// chat) a full pass over every element each time would add up.
+let changedCheckQueued = false;
+function queueChangedCheck() {
+  if (changedCheckQueued) return;
+  changedCheckQueued = true;
+  whenIdle(() => {
+    changedCheckQueued = false;
+    pageIsDark = detectDarkPage(); // cheap: <body> and <html> only
+    apply({ onlyChanged: true });
+  });
+}
+
+// A full pass, at most once a second: when stylesheets come or go (they can
+// change any element), when <html>'s style or class changes (apps like Home
+// Assistant switch theme that way), and every 10 seconds while the page keeps
+// changing, for what the changed-only passes can't see (an element restyled
+// by a class change, a block that stopped being kept).
+let fullCheckQueued = false;
+function queueFullCheck() {
+  if (fullCheckQueued) return;
+  fullCheckQueued = true;
+  const wait = Math.max(0, lastFullCheck + 1000 - performance.now());
+  setTimeout(() => {
+    whenIdle(() => {
+      fullCheckQueued = false;
+      checkPage();
+    });
+  }, wait);
+}
+let safetyNet = null;
+
+const isStyleNode = (n) => n.nodeName === "STYLE" || n.nodeName === "LINK";
+
+new MutationObserver((records) => {
+  let full = false;
+  for (const r of records) {
+    if (isStyleNode(r.target) || [...r.removedNodes].some(isStyleNode)) full = true;
+    for (const n of r.addedNodes) {
+      if (n.nodeType !== Node.ELEMENT_NODE) continue;
+      // Outside <body> (or a new <body>): nothing to mark, but it may restyle the page.
+      if (isStyleNode(n) || !document.body?.contains(n) || n === document.body) full = true;
+      addedElements.add(n);
+    }
+    changedParents.add(r.target);
+  }
+  if (full) {
+    queueFullCheck();
+    return;
+  }
+  queueChangedCheck();
+  safetyNet ??= setTimeout(() => {
+    safetyNet = null;
+    queueFullCheck();
+  }, 10000);
+}).observe(root, { childList: true, subtree: true });
+// Not watching other attributes, so our own marks don't retrigger it.
+new MutationObserver(queueFullCheck).observe(root, { attributes: true, attributeFilter: ["style", "class"] });
 systemDark.addEventListener("change", checkPage);
 
 browser.storage.onChanged.addListener(async (_changes, area) => {
