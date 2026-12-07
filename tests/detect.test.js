@@ -33,6 +33,64 @@ test("luminanceOf treats mostly transparent colours as no colour", () => {
   assert.equal(luminanceOf("transparent"), null);
 });
 
+test("luminanceOf reads every form getComputedStyle can return", () => {
+  // rgb() in both the legacy and the modern syntax, with alpha.
+  near(luminanceOf("rgba(255, 255, 255, 0.8)"), 1);
+  near(luminanceOf("rgb(255 255 255 / 0.8)"), 1);
+  near(luminanceOf("rgb(255 255 255 / 80%)"), 1);
+  // CSS Color 4 colours keep their own form. Each is checked against the
+  // sRGB colour it stands for: white, black, mid grey and pure red.
+  const red = 0.2126;
+  const grey = 119 / 255; // lab(50 0 0) is rgb(119, 119, 119)
+  const cases = [
+    ["color(srgb 1 1 1)", 1],
+    ["color(srgb 0 0 0)", 0],
+    ["color(srgb 1 0 0)", red],
+    ["color(srgb-linear 1 0 0)", red],
+    ["color(display-p3 1 1 1)", 1],
+    ["color(display-p3 0.9176 0.2003 0.1386)", red],
+    ["color(xyz-d65 0.95046 1 1.08906)", 1],
+    ["color(xyz-d50 0.96422 1 0.82521)", 1],
+    ["lab(100 0 0)", 1],
+    ["lab(0 0 0)", 0],
+    ["lab(50 0 0)", grey],
+    ["lab(54.2905 80.8049 69.891)", red],
+    ["lch(100 0 none)", 1],
+    ["lch(54.2905 106.837 40.8526)", red],
+    ["oklab(1 0 0)", 1],
+    ["oklab(0.627955 0.224863 0.125846)", red],
+    ["oklch(1 0 0)", 1],
+    ["oklch(0 0 0)", 0],
+    ["oklch(0.627955 0.257683 29.2339)", red],
+  ];
+  for (const [color, expected] of cases) {
+    const actual = luminanceOf(color);
+    assert.ok(Math.abs(actual - expected) < 0.005, `${color}: ${actual}, expected ${expected}`);
+  }
+});
+
+test("near-white CSS Color 4 colours are light, not dark", () => {
+  // These were read as r, g, b numbers once, which made them black.
+  for (const color of ["oklch(0.98 0 0)", "color(srgb 0.98 0.98 0.98)", "lab(98 0 0)", "lch(98 2 90)"]) {
+    assert.equal(isDarkBackgroundColor(color), false, color);
+  }
+  for (const color of ["oklch(0.2 0.02 260)", "color(srgb 0.1 0.1 0.12)", "lab(15 0 -5)"]) {
+    assert.equal(isDarkBackgroundColor(color), true, color);
+  }
+});
+
+test("luminanceOf sees transparency in every form", () => {
+  for (const color of ["oklch(1 0 0 / 0.3)", "color(srgb 1 1 1 / 0)", "lab(100 0 0 / 20%)", "rgb(255 255 255 / 0)"]) {
+    assert.equal(luminanceOf(color), null, color);
+  }
+});
+
+test("luminanceOf gives null for what it can't read", () => {
+  for (const color of ["", "currentcolor", "rgb(1 2)", "rgb(a b c)", "mystery(1 2 3)"]) {
+    assert.equal(luminanceOf(color), null, color);
+  }
+});
+
 test("isDarkBackgroundColor splits at 0.4", () => {
   assert.equal(isDarkBackgroundColor(BLACK), true);
   assert.equal(isDarkBackgroundColor("rgb(33, 33, 33)"), true); // typical dark theme
