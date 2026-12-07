@@ -30,15 +30,19 @@ html.darkmoder-on object {
  * colours; after the inversion it would wash them out instead.
  * The transition sits on :hover only: on the base rule it would also animate
  * the class being toggled, flashing every image through a grey negative.
+ * Background pictures set from a stylesheet can't be matched here; content.js
+ * marks them with data-darkmoder-bg.
  */
 html.darkmoder-on img,
 html.darkmoder-on svg image,
-html.darkmoder-on [style*="background-image"] {
+html.darkmoder-on [style*="background-image"],
+html.darkmoder-on [data-darkmoder-bg] {
   filter: brightness(0.65) invert(1) hue-rotate(180deg) !important;
 }
 html.darkmoder-on img:hover,
 html.darkmoder-on svg image:hover,
-html.darkmoder-on [style*="background-image"]:hover {
+html.darkmoder-on [style*="background-image"]:hover,
+html.darkmoder-on [data-darkmoder-bg]:hover {
   filter: brightness(1) invert(1) hue-rotate(180deg) !important;
   transition: filter 0.2s !important;
 }
@@ -54,10 +58,19 @@ html.darkmoder-on [data-darkmoder-keep] {
 html.darkmoder-on [data-darkmoder-keep] :is(video, canvas, iframe, embed, object, [data-darkmoder-keep]) {
   filter: none !important;
 }
-html.darkmoder-on [data-darkmoder-keep] :is(img, svg image, [style*="background-image"]) {
+html.darkmoder-on [data-darkmoder-keep] :is(img, svg image, [style*="background-image"], [data-darkmoder-bg]) {
   filter: brightness(0.65) !important;
 }
-html.darkmoder-on [data-darkmoder-keep] :is(img, svg image, [style*="background-image"]):hover {
+html.darkmoder-on [data-darkmoder-keep] :is(img, svg image, [style*="background-image"], [data-darkmoder-bg]):hover {
   filter: brightness(1) !important;
   transition: filter 0.2s !important;
+}
+
+/*
+ * Inside a background picture (a banner with a logo or a video on it),
+ * everything already shows its real colours, dimmed with the picture.
+ * Last, so it wins over the rules above, the kept-block ones included.
+ */
+html.darkmoder-on [data-darkmoder-bg] :is(img, svg image, video, canvas, iframe, embed, object, [style*="background-image"], [data-darkmoder-bg]) {
+  filter: none !important;
 }

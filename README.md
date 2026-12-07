@@ -80,8 +80,9 @@ Release Firefox only installs signed extensions. Two options for a personal one:
 - The system theme is read through `prefers-color-scheme`, so Firefox's *Settings → Website appearance* (and a dark
   or light Firefox theme) can override it. With `privacy.resistFingerprinting` on, Firefox always reports light and
   Darkmoder stays off.
-- Inversion is a blunt tool: a few sites with unusual layering (CSS background images set from stylesheets, not
-  inline styles) may show inverted pictures. Turn the site off from the popup if it looks wrong.
+- Inversion is a blunt tool: a few sites with unusual layering (pictures drawn by `::before`/`::after`, or a
+  background picture on an element taller than one and a half windows, which is taken for a page texture) may show
+  inverted pictures. Turn the site off from the popup if it looks wrong.
 - A filter makes an element the containing block for its positioned children. That's why `<picture>` is never
   filtered (it broke images on La Nación and Infobae), but kept dark blocks are, so a `position: fixed` menu
   inside a dark header could end up misplaced.

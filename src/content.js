@@ -27,8 +27,8 @@ function luminanceOf(color) {
 // Whether an element paints its own dark background. Filters don't change
 // computed colours, so this sees the page's colours, not ours.
 // Returns null when the background is (mostly) transparent.
-function isDarkBackground(el) {
-  const luminance = luminanceOf(getComputedStyle(el).backgroundColor);
+function isDarkBackground(el, style = getComputedStyle(el)) {
+  const luminance = luminanceOf(style.backgroundColor);
   return luminance === null ? null : luminance < 0.4;
 }
 
@@ -59,27 +59,55 @@ function detectDarkPage() {
 // badges) are left to the inversion.
 const KEEP = "data-darkmoder-keep";
 
+// Pictures set as a CSS background image (hero banners, thumbnails, avatars)
+// need inverting back like <img>. dark.css can only match inline styles, so
+// elements whose image comes from a stylesheet are marked here.
+const BG = "data-darkmoder-bg";
+
+// Whether an element shows a picture as its background: a url(), not just
+// gradients (those are colours, and invert with the page). Elements much
+// taller than the window are page wrappers with a texture behind all the
+// content; inverting those back would undo the dark mode for the whole page.
+function hasBackgroundPicture(el, style) {
+  if (!style.backgroundImage.includes("url(")) return false;
+  return el.getBoundingClientRect().height <= window.innerHeight * 1.5;
+}
+
 function markDarkRegions() {
-  const marked = new Set();
-  // A dark page that is inverted anyway (forced) is meant to be flipped whole.
-  if (root.classList.contains(CLASS) && !pageIsDark && document.body) {
+  const keep = new Set();
+  const bg = new Set();
+  if (root.classList.contains(CLASS) && document.body) {
     const minWidth = Math.min(300, window.innerWidth / 2);
-    let last = null;
+    // A dark page that is inverted anyway (forced) is meant to be flipped whole.
+    const findKeep = !pageIsDark;
+    let lastKeep = null;
     // Document order: a block's descendants come right after it, so checking
     // the last marked block is enough to mark only the outermost ones.
     for (const el of document.body.querySelectorAll("*")) {
-      if (last?.contains(el)) continue;
-      if (!isDarkBackground(el)) continue;
-      const rect = el.getBoundingClientRect();
-      if (rect.width < minWidth || rect.height < 24) continue;
-      marked.add(el);
-      last = el;
+      const style = getComputedStyle(el);
+      if (findKeep && !lastKeep?.contains(el) && isDarkBackground(el, style)) {
+        const rect = el.getBoundingClientRect();
+        if (rect.width >= minWidth && rect.height >= 24) {
+          keep.add(el);
+          lastKeep = el;
+          continue; // inverted back already: its background needs nothing more
+        }
+      }
+      if (hasBackgroundPicture(el, style)) bg.add(el);
     }
   }
-  for (const el of document.querySelectorAll(`[${KEEP}]`)) {
-    if (!marked.has(el)) el.removeAttribute(KEEP);
+  syncMarks(KEEP, keep);
+  syncMarks(BG, bg);
+}
+
+// Put attr on exactly the elements in marked, touching only those that change.
+function syncMarks(attr, marked) {
+  for (const el of document.querySelectorAll(`[${attr}]`)) {
+    if (!marked.has(el)) el.removeAttribute(attr);
   }
-  for (const el of marked) el.setAttribute(KEEP, "");
+  for (const el of marked) {
+    if (!el.hasAttribute(attr)) el.setAttribute(attr, "");
+  }
 }
 
 function apply() {
