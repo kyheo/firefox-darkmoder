@@ -27,12 +27,13 @@ src/
   manifest.json      Manifest V3, Firefox 142+
   dark.css           the inversion rules, gated on <html class="darkmoder-on">
   content.js         decides per page whether to add that class
+  detect.js          the pure checks content.js uses (dark page? dark block? background picture?)
   settings.js        storage helpers shared by every script
   background.js      toolbar icon colour, keyboard shortcut
   popup/             toolbar popup
   options/           ignored-sites list
   icons/             icon.svg (on), icon-off.svg (off: toolbar default)
-tests/               unit tests for settings.js (node --test)
+tests/               unit tests for settings.js and detect.js (node --test)
 scripts/check        all checks; .githooks/pre-push runs it
 scripts/publish      sign unlisted on AMO (see Install it permanently)
 ```
@@ -49,7 +50,7 @@ A temporary add-on disappears when Firefox restarts.
 
 `scripts/check` runs everything and stops at the first failure:
 
-- tests: `node --test` (the ignore-rule matching in `settings.js`)
+- tests: `node --test` (the ignore-rule matching in `settings.js`, the page checks in `detect.js`)
 - `web-ext lint --source-dir=src`: manifest, permissions and risky code (`innerHTML`, `eval`, remote scripts)
 - gitleaks: secrets in files and git history
 

@@ -25,7 +25,7 @@
     {
       "matches": ["<all_urls>"],
       "css": ["dark.css"],
-      "js": ["settings.js", "content.js"],
+      "js": ["settings.js", "detect.js", "content.js"],
       "run_at": "document_start",
       "all_frames": false
     }
