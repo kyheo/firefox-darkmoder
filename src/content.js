@@ -15,48 +15,17 @@ if (systemDark.matches) root.classList.add(CLASS);
 let settings = null;
 let pageIsDark = false;
 
-// Luminance (0-1) of a computed colour, or null when it is (mostly) transparent.
-function luminanceOf(color) {
-  const m = color.match(/[\d.]+/g);
-  if (!m) return null;
-  const [r, g, b, a = 1] = m.map(Number);
-  if (a < 0.5) return null;
-  return (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255;
-}
-
-// Whether an element paints its own dark background. Filters don't change
-// computed colours, so this sees the page's colours, not ours.
-// Returns null when the background is (mostly) transparent.
-function isDarkBackground(el, style = getComputedStyle(el)) {
-  const luminance = luminanceOf(style.backgroundColor);
-  return luminance === null ? null : luminance < 0.4;
-}
+// The decisions themselves are in detect.js. Filters don't change computed
+// colours, so getComputedStyle sees the page's colours, not ours.
 
 // Whether the page is dark already, so it should be left alone.
 function detectDarkPage() {
-  // Colours, not declarations: a site with a dark mode of its own (one that
-  // follows the system, say) shows up here once it has switched. Declarations
-  // aren't enough: Home Assistant has a prefers-color-scheme: dark rule but
-  // stays light when its own theme setting says so.
-  // First the page's own background.
-  for (const el of [document.body, root]) {
-    if (!el) continue;
-    const dark = isDarkBackground(el);
-    if (dark !== null) return dark; // transparent: look at the next element up
-  }
-  // No solid background (a wallpaper behind see-through panels, as in frosted
-  // glass themes): light text means a dark design.
-  for (const el of [document.body, root]) {
-    if (!el) continue;
-    const luminance = luminanceOf(getComputedStyle(el).color);
-    if (luminance !== null) return luminance > 0.6;
-  }
-  return false; // nothing painted: the browser default is white
+  const layers = [document.body, root].filter(Boolean).map((el) => getComputedStyle(el));
+  return pageLooksDark(layers);
 }
 
 // On a light page, big dark blocks (a black header or footer) would invert to
-// white. Mark them so dark.css inverts them back. Small dark things (buttons,
-// badges) are left to the inversion.
+// white. Mark them so dark.css inverts them back.
 const KEEP = "data-darkmoder-keep";
 
 // Pictures set as a CSS background image (hero banners, thumbnails, avatars)
@@ -64,20 +33,10 @@ const KEEP = "data-darkmoder-keep";
 // elements whose image comes from a stylesheet are marked here.
 const BG = "data-darkmoder-bg";
 
-// Whether an element shows a picture as its background: a url(), not just
-// gradients (those are colours, and invert with the page). Elements much
-// taller than the window are page wrappers with a texture behind all the
-// content; inverting those back would undo the dark mode for the whole page.
-function hasBackgroundPicture(el, style) {
-  if (!style.backgroundImage.includes("url(")) return false;
-  return el.getBoundingClientRect().height <= window.innerHeight * 1.5;
-}
-
 function markDarkRegions() {
   const keep = new Set();
   const bg = new Set();
   if (root.classList.contains(CLASS) && document.body) {
-    const minWidth = Math.min(300, window.innerWidth / 2);
     // A dark page that is inverted anyway (forced) is meant to be flipped whole.
     const findKeep = !pageIsDark;
     let lastKeep = null;
@@ -85,15 +44,21 @@ function markDarkRegions() {
     // the last marked block is enough to mark only the outermost ones.
     for (const el of document.body.querySelectorAll("*")) {
       const style = getComputedStyle(el);
-      if (findKeep && !lastKeep?.contains(el) && isDarkBackground(el, style)) {
+      if (findKeep && !lastKeep?.contains(el) && isDarkBackgroundColor(style.backgroundColor)) {
         const rect = el.getBoundingClientRect();
-        if (rect.width >= minWidth && rect.height >= 24) {
+        if (isBigBlock(rect.width, rect.height, window.innerWidth)) {
           keep.add(el);
           lastKeep = el;
           continue; // inverted back already: its background needs nothing more
         }
       }
-      if (hasBackgroundPicture(el, style)) bg.add(el);
+      // The url() check first spares a layout read for every other element.
+      if (
+        style.backgroundImage.includes("url(") &&
+        isBackgroundPicture(style.backgroundImage, el.getBoundingClientRect().height, window.innerHeight)
+      ) {
+        bg.add(el);
+      }
     }
   }
   syncMarks(KEEP, keep);
@@ -112,11 +77,13 @@ function syncMarks(attr, marked) {
 
 function apply() {
   if (!settings) return;
-  const on =
-    systemDark.matches &&
-    settings.enabled &&
-    !matchingRule(location.href, settings.disabledSites) &&
-    (!pageIsDark || settings.forcedSites.includes(host));
+  const on = shouldInvert({
+    systemDark: systemDark.matches,
+    enabled: settings.enabled,
+    siteDisabled: Boolean(matchingRule(location.href, settings.disabledSites)),
+    pageIsDark,
+    forced: settings.forcedSites.includes(host),
+  });
   root.classList.toggle(CLASS, on);
   markDarkRegions();
   reportState(on);
