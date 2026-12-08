@@ -27,6 +27,18 @@ label {
 #note:empty {
   display: none;
 }
+.slider {
+  margin-top: 10px;
+}
+.slider input {
+  flex: 1;
+  min-width: 0;
+}
+#brightnessValue {
+  width: 3.5ch;
+  text-align: right;
+  color: #9a9aa2;
+}
 #options {
   margin-top: 10px;
 }

@@ -30,8 +30,9 @@ html.darkmoder-on object {
 }
 
 /*
- * Pictures are also dimmed so they don't glare on the dark page, and get full
- * brightness back on hover. brightness() comes first so it acts on the real
+ * Pictures are also dimmed so they don't glare on the dark page (how much is
+ * a setting, which content.js puts in --darkmoder-image-brightness), and get
+ * full brightness back on hover. brightness() comes first so it acts on the real
  * colours; after the inversion it would wash them out instead.
  * The transition sits on :hover only: on the base rule it would also animate
  * the class being toggled, flashing every image through a grey negative.
@@ -42,7 +43,7 @@ html.darkmoder-on img,
 html.darkmoder-on svg image,
 html.darkmoder-on [style*="background-image"],
 html.darkmoder-on [data-darkmoder-bg] {
-  filter: brightness(0.65) invert(1) hue-rotate(180deg) !important;
+  filter: brightness(var(--darkmoder-image-brightness, 0.65)) invert(1) hue-rotate(180deg) !important;
 }
 html.darkmoder-on img:hover,
 html.darkmoder-on svg image:hover,
@@ -64,7 +65,7 @@ html.darkmoder-on [data-darkmoder-keep] :is(video, canvas, iframe, embed, object
   filter: none !important;
 }
 html.darkmoder-on [data-darkmoder-keep] :is(img, svg image, [style*="background-image"], [data-darkmoder-bg]) {
-  filter: brightness(0.65) !important;
+  filter: brightness(var(--darkmoder-image-brightness, 0.65)) !important;
 }
 html.darkmoder-on [data-darkmoder-keep] :is(img, svg image, [style*="background-image"], [data-darkmoder-bg]):hover {
   filter: brightness(1) !important;

@@ -2,6 +2,10 @@ const enabledBox = document.getElementById("enabled");
 const siteBox = document.getElementById("site");
 const hostLabel = document.getElementById("host");
 const note = document.getElementById("note");
+const brightness = document.getElementById("brightness");
+const brightnessValue = document.getElementById("brightnessValue");
+brightness.min = IMAGE_BRIGHTNESS.min;
+brightness.max = IMAGE_BRIGHTNESS.max;
 
 async function render() {
   const s = await loadSettings();
@@ -9,6 +13,8 @@ async function render() {
   const host = hostnameOf(tab?.url ?? "");
 
   enabledBox.checked = s.enabled;
+  brightness.value = s.imageBrightness;
+  showBrightness();
 
   let status = null;
   try {
@@ -56,6 +62,15 @@ async function render() {
     render();
   };
 }
+
+// Pictures on inverted pages, from 30% to 100% (as they are).
+function showBrightness() {
+  brightnessValue.textContent = `${Math.round(brightness.value * 100)}%`;
+}
+brightness.oninput = showBrightness;
+// Saved when let go, not on every step: each save makes every open tab look
+// at its page again.
+brightness.onchange = () => browser.storage.local.set({ imageBrightness: imageBrightnessOf(Number(brightness.value)) });
 
 enabledBox.onchange = async () => {
   await browser.storage.local.set({ enabled: enabledBox.checked });

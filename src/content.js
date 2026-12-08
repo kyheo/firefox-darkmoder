@@ -133,6 +133,7 @@ function apply({ onlyChanged = false } = {}) {
     pageIsDark,
   });
   root.classList.toggle(CLASS, on);
+  setImageBrightness(on);
   const state = `${on}/${pageIsDark}`;
   if (!onlyChanged || state !== markedFor) markAll(on);
   else if (on) markChanged();
@@ -140,6 +141,17 @@ function apply({ onlyChanged = false } = {}) {
   changedParents.clear();
   addedElements.clear();
   reportState(on);
+}
+
+// How bright pictures are, for dark.css. Written only when it differs: it's
+// in <html>'s style, which the page may also rewrite (then it's put back on
+// the next pass) and which the observer below watches.
+const BRIGHTNESS = "--darkmoder-image-brightness";
+function setImageBrightness(on) {
+  const value = on ? String(settings.imageBrightness) : "";
+  if (root.style.getPropertyValue(BRIGHTNESS) === value) return;
+  if (value) root.style.setProperty(BRIGHTNESS, value);
+  else root.style.removeProperty(BRIGHTNESS);
 }
 
 // Tell the background script, which colours this tab's toolbar icon.
