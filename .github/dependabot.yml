@@ -1,7 +1,11 @@
 # Dependabot opens a PR once a month when something can be updated; CI runs the checks on it, then merge or close.
-# Only GitHub Actions: the extension has no packages. web-ext is pinned by hand in scripts/check and the workflow.
+# The extension has no packages; the dev tool web-ext is pinned in package.json (run through npx, never installed).
 version: 2
 updates:
+  - package-ecosystem: npm  # web-ext in package.json; no lockfile, so the PR only changes package.json
+    directory: /
+    schedule:
+      interval: monthly
   - package-ecosystem: github-actions  # actions/checkout, actions/setup-node, gitleaks-action in .github/workflows
     directory: /
     schedule:

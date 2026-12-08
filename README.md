@@ -58,8 +58,8 @@ A temporary add-on disappears when Firefox restarts.
 
 Node is only a dev tool (the extension has no dependencies); without it, or without gitleaks, those steps are
 skipped with a note. GitHub Actions (`.github/workflows/tests.yml`) runs all of them on every push and pull
-request, and Dependabot keeps the actions up to date once a month. web-ext is pinned in both `scripts/check` and
-the workflow (and `scripts/publish`); bump them together.
+request, and Dependabot keeps the actions up to date once a month. web-ext's version is in `package.json`, which
+those scripts and the workflow read (through `npx`, without installing it) and Dependabot keeps up to date too.
 
 Run the checks before every push with `git config core.hooksPath .githooks` (once per clone);
 `git push --no-verify` skips them once.

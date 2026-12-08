@@ -6,8 +6,8 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
-# Keep in step with scripts/check and .github/workflows/tests.yml.
-WEB_EXT=web-ext@10.8.0
+# The version in package.json, which Dependabot keeps up to date.
+WEB_EXT="web-ext@$(node -p 'require("./package.json").devDependencies["web-ext"]')"
 
 missing=()
 for var in WEB_EXT_API_KEY WEB_EXT_API_SECRET; do

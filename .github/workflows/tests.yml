@@ -25,9 +25,9 @@ jobs:
       - name: Tests (node --test)
         run: node --test
 
-      # Same version as WEB_EXT in scripts/check; Dependabot doesn't see it, so bump both by hand.
+      # The version in package.json, which Dependabot keeps up to date (as in scripts/check).
       - name: Manifest, permissions and risky code (web-ext lint)
-        run: npx --yes web-ext@10.8.0 lint --source-dir=src
+        run: npx --yes "web-ext@$(node -p 'require("./package.json").devDependencies["web-ext"]')" lint --source-dir=src
 
   security:
     runs-on: ubuntu-24.04

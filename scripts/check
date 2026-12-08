@@ -6,8 +6,6 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
-# Keep in step with .github/workflows/tests.yml and scripts/publish.
-WEB_EXT=web-ext@10.8.0
 
 echo '== Tests (node --test)'
 if command -v node >/dev/null 2>&1; then
@@ -18,7 +16,8 @@ fi
 
 echo '== Manifest, permissions and risky code (web-ext lint)'
 if command -v npx >/dev/null 2>&1; then
-    npx --yes "$WEB_EXT" lint --source-dir=src
+    # The version in package.json, which Dependabot keeps up to date.
+    npx --yes "web-ext@$(node -p 'require("./package.json").devDependencies["web-ext"]')" lint --source-dir=src
 else
     echo 'npx not installed (comes with node): skipped here, CI still runs it'
 fi

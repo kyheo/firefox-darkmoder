@@ -4,3 +4,4 @@
 web-ext-artifacts/
 .web-extension-id
 .amo-upload-uuid
+node_modules/
