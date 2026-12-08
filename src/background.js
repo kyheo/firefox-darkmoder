@@ -9,26 +9,60 @@ browser.runtime.onMessage.addListener((msg, sender) => {
   browser.action.setIcon({ tabId: sender.tab.id, path });
 });
 
-// Keyboard shortcut: flip dark mode for the current tab's site.
+// "Dark on <site>" for a tab, as the popup shows it: { host, on }, or null
+// when it can't be switched from here (pages Firefox keeps extensions off,
+// light mode, Darkmoder off everywhere, or a broader ignore rule such as a
+// parent domain or a path, which only the options page changes).
+async function siteSwitch(tab) {
+  const host = hostnameOf(tab?.url ?? "");
+  if (!host) return null;
+  let status;
+  try {
+    status = await browser.tabs.sendMessage(tab.id, { type: "darkmoder-status" });
+  } catch {
+    return null; // no content script here (about: pages, addons.mozilla.org, ...)
+  }
+  const settings = await loadSettings();
+  if (!status.systemDark || !settings.enabled) return null;
+  const rule = matchingRule(tab.url, settings.disabledSites);
+  if (rule && rule !== host) return null;
+  return { host, on: !rule };
+}
 
+async function flipSite(tab) {
+  const site = await siteSwitch(tab);
+  if (site) await setSite(site.host, !site.on);
+}
+
+// Keyboard shortcut.
 browser.commands.onCommand.addListener(async (command) => {
   if (command !== "toggle-site") return;
   const [tab] = await browser.tabs.query({ active: true, currentWindow: true });
-  const host = hostnameOf(tab?.url ?? "");
-  if (!host) return;
+  await flipSite(tab);
+});
 
-  let systemDark = false;
-  try {
-    ({ systemDark } = await browser.tabs.sendMessage(tab.id, { type: "darkmoder-status" }));
-  } catch {
-    return; // no content script here (about: pages, addons.mozilla.org, ...)
-  }
-  if (!systemDark) return; // nothing to toggle in light mode
-  // A broader ignore rule (a parent domain, a path) can only be changed in the
-  // options page, as in the popup.
-  const rule = matchingRule(tab.url, (await loadSettings()).disabledSites);
-  if (rule && rule !== host) return;
-  await setSite(host, Boolean(rule));
+// Right-click menu: the same switch as a checkbox, set to the tab's state
+// each time the menu opens. Created afresh whenever this script starts.
+const MENU = "toggle-site";
+browser.menus.removeAll().then(() =>
+  browser.menus.create({
+    id: MENU,
+    type: "checkbox",
+    title: "Dark on this site",
+    contexts: ["page", "frame", "link", "image", "video", "audio", "selection", "editable"],
+  }),
+);
+browser.menus.onShown.addListener(async (_info, tab) => {
+  const site = await siteSwitch(tab);
+  await browser.menus.update(MENU, {
+    enabled: Boolean(site),
+    checked: site?.on ?? false,
+    title: site ? `Dark on ${site.host}` : "Dark on this site",
+  });
+  browser.menus.refresh();
+});
+browser.menus.onClicked.addListener(async (info, tab) => {
+  if (info.menuItemId === MENU) await flipSite(tab);
 });
 
 // Sites could be forced on (inverted though dark already) up to 0.4.0; that

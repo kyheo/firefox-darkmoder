@@ -16,7 +16,7 @@
     "48": "icons/icon.svg",
     "96": "icons/icon.svg"
   },
-  "permissions": ["storage", "tabs"],
+  "permissions": ["storage", "tabs", "menus"],
   "host_permissions": ["<all_urls>"],
   "background": {
     "scripts": ["settings.js", "background.js"]
