@@ -2,11 +2,22 @@
 // Stored in browser.storage.local:
 //   enabled: boolean          - master switch
 //   disabledSites: string[]   - rules for pages where dark mode is off (see matchingRule)
+//   imageBrightness: number   - how bright pictures are on inverted pages (see imageBrightnessOf)
 
-const DEFAULTS = { enabled: true, disabledSites: [] };
+const DEFAULTS = { enabled: true, disabledSites: [], imageBrightness: 0.65 };
 
 async function loadSettings() {
-  return { ...DEFAULTS, ...(await browser.storage.local.get(DEFAULTS)) };
+  const s = { ...DEFAULTS, ...(await browser.storage.local.get(DEFAULTS)) };
+  return { ...s, imageBrightness: imageBrightnessOf(s.imageBrightness) };
+}
+
+// Pictures are dimmed so they don't glare on a dark page: 1 leaves them as
+// they are, below 0.3 they get too dark to make out. Anything else stored
+// falls back to the default.
+const IMAGE_BRIGHTNESS = { min: 0.3, max: 1 };
+function imageBrightnessOf(value) {
+  if (typeof value !== "number" || !Number.isFinite(value)) return DEFAULTS.imageBrightness;
+  return Math.min(IMAGE_BRIGHTNESS.max, Math.max(IMAGE_BRIGHTNESS.min, value));
 }
 
 function hostnameOf(url) {

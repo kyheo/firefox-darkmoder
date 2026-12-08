@@ -9,7 +9,7 @@ const vm = require("node:vm");
 
 const sandbox = { URL };
 vm.runInNewContext(fs.readFileSync(path.join(__dirname, "../src/settings.js"), "utf8"), sandbox);
-const { normalizeRule, matchingRule, hostnameOf, withSite } = sandbox;
+const { normalizeRule, matchingRule, hostnameOf, withSite, imageBrightnessOf } = sandbox;
 
 test("normalizeRule cleans up what people type or paste", () => {
   assert.equal(normalizeRule("  Example.com "), "example.com");
@@ -79,4 +79,13 @@ test("withSite adds or removes only that hostname", () => {
   assert.deepEqual(list(["b.com"], true), ["b.com"]);
   // Other rules about the same site (a subdomain, a path) are the options page's business.
   assert.deepEqual(list(["x.a.com", "a.com/live"], true), ["x.a.com", "a.com/live"]);
+});
+
+test("imageBrightnessOf keeps the setting usable", () => {
+  assert.equal(imageBrightnessOf(0.8), 0.8);
+  assert.equal(imageBrightnessOf(1), 1);
+  assert.equal(imageBrightnessOf(1.5), 1);
+  assert.equal(imageBrightnessOf(0.1), 0.3);
+  // Nothing stored, or something odd: the default.
+  for (const value of [undefined, null, "0.5", NaN, Infinity]) assert.equal(imageBrightnessOf(value), 0.65, String(value));
 });
