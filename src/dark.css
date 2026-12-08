@@ -6,8 +6,13 @@
  */
 html.darkmoder-on {
   filter: invert(1) hue-rotate(180deg) !important;
-  /* A transparent root would invert to nothing; give it white to invert to black. */
-  background-color: #fff !important;
+  /*
+   * A transparent root would invert to nothing; give it white to invert to
+   * black. As an image, not a colour: content.js reads <html>'s computed
+   * background-color to tell whether the page is dark already, and must see
+   * the page's own (see-through themes such as Home Assistant's), not ours.
+   */
+  background-image: linear-gradient(#fff, #fff) !important;
 }
 
 /*
