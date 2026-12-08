@@ -9,7 +9,7 @@ const vm = require("node:vm");
 
 const sandbox = { URL };
 vm.runInNewContext(fs.readFileSync(path.join(__dirname, "../src/settings.js"), "utf8"), sandbox);
-const { normalizeRule, matchingRule, hostnameOf, nextSiteMode, siteLists } = sandbox;
+const { normalizeRule, matchingRule, hostnameOf, withSite } = sandbox;
 
 test("normalizeRule cleans up what people type or paste", () => {
   assert.equal(normalizeRule("  Example.com "), "example.com");
@@ -70,26 +70,13 @@ test("hostnameOf", () => {
   assert.equal(hostnameOf("garbage"), "");
 });
 
-test("flipping a site on forces it only when the page is dark already", () => {
-  assert.equal(nextSiteMode({ active: false, pageIsDark: false, forced: false }), "auto");
-  assert.equal(nextSiteMode({ active: false, pageIsDark: true, forced: false }), "forced");
-});
-
-test("flipping off a forced dark site stops forcing it instead of ignoring it", () => {
-  assert.equal(nextSiteMode({ active: true, pageIsDark: true, forced: true }), "auto");
-  // Forced while dark, light now (its own theme changed): forcing does nothing, so ignore it.
-  assert.equal(nextSiteMode({ active: true, pageIsDark: false, forced: true }), "off");
-  assert.equal(nextSiteMode({ active: true, pageIsDark: false, forced: false }), "off");
-});
-
-test("siteLists keeps a site in at most one list", () => {
+test("withSite adds or removes only that hostname", () => {
   // vm objects have another Array prototype: compare through JSON.
-  const lists = (s, mode) => JSON.parse(JSON.stringify(siteLists(s, "a.com", mode)));
-  const s = { disabledSites: ["b.com", "a.com"], forcedSites: ["c.com"] };
-  assert.deepEqual(lists(s, "off"), { disabledSites: ["b.com", "a.com"], forcedSites: ["c.com"] });
-  assert.deepEqual(lists(s, "forced"), { disabledSites: ["b.com"], forcedSites: ["c.com", "a.com"] });
-  assert.deepEqual(lists(s, "auto"), { disabledSites: ["b.com"], forcedSites: ["c.com"] });
-  const forced = { disabledSites: [], forcedSites: ["a.com"] };
-  assert.deepEqual(lists(forced, "auto"), { disabledSites: [], forcedSites: [] });
-  assert.deepEqual(lists(forced, "off"), { disabledSites: ["a.com"], forcedSites: [] });
+  const list = (rules, on) => JSON.parse(JSON.stringify(withSite(rules, "a.com", on)));
+  assert.deepEqual(list(["b.com"], false), ["b.com", "a.com"]);
+  assert.deepEqual(list(["b.com", "a.com"], false), ["b.com", "a.com"]);
+  assert.deepEqual(list(["a.com", "b.com"], true), ["b.com"]);
+  assert.deepEqual(list(["b.com"], true), ["b.com"]);
+  // Other rules about the same site (a subdomain, a path) are the options page's business.
+  assert.deepEqual(list(["x.a.com", "a.com/live"], true), ["x.a.com", "a.com/live"]);
 });

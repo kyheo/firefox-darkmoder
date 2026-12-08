@@ -2,9 +2,8 @@
 // Stored in browser.storage.local:
 //   enabled: boolean          - master switch
 //   disabledSites: string[]   - rules for pages where dark mode is off (see matchingRule)
-//   forcedSites: string[]     - hostnames inverted even though they look dark already
 
-const DEFAULTS = { enabled: true, disabledSites: [], forcedSites: [] };
+const DEFAULTS = { enabled: true, disabledSites: [] };
 
 async function loadSettings() {
   return { ...DEFAULTS, ...(await browser.storage.local.get(DEFAULTS)) };
@@ -58,27 +57,15 @@ function matchingRule(url, rules) {
   return null;
 }
 
-// What a site can be set to: "off" (on the ignore list), "auto" (no rule of
-// its own: inverted unless it looks dark already) or "forced" (inverted even
-// though it looks dark already).
-
-// What flipping the switch for the current site means, given what the page
-// decided: turning it on forces it if the page is dark already; turning off a
-// forced dark page just stops forcing it, as it's left alone without a rule.
-function nextSiteMode({ active, pageIsDark, forced }) {
-  if (!active) return pageIsDark ? "forced" : "auto";
-  return forced && pageIsDark ? "auto" : "off";
+// The ignore list with dark mode turned on or off for one hostname. On just
+// removes its own rule: Darkmoder then inverts the site if it's light and
+// leaves it alone if it's dark already.
+function withSite(disabledSites, hostname, on) {
+  const others = disabledSites.filter((h) => h !== hostname);
+  return on ? others : [...others, hostname];
 }
 
-// The two lists with hostname set to mode, keeping them consistent.
-function siteLists({ disabledSites, forcedSites }, hostname, mode) {
-  const without = (list) => list.filter((h) => h !== hostname);
-  return {
-    disabledSites: mode === "off" ? [...without(disabledSites), hostname] : without(disabledSites),
-    forcedSites: mode === "forced" ? [...without(forcedSites), hostname] : without(forcedSites),
-  };
-}
-
-async function setSite(hostname, mode) {
-  await browser.storage.local.set(siteLists(await loadSettings(), hostname, mode));
+async function setSite(hostname, on) {
+  const { disabledSites } = await loadSettings();
+  await browser.storage.local.set({ disabledSites: withSite(disabledSites, hostname, on) });
 }

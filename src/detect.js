@@ -168,7 +168,7 @@ function isBackgroundPicture(backgroundImage, height, viewportHeight) {
 }
 
 // Whether to invert this page. A site turned off by the user stays off; a page
-// that is dark already is left alone unless the user forced it on.
-function shouldInvert({ systemDark, enabled, siteDisabled, pageIsDark, forced }) {
-  return systemDark && enabled && !siteDisabled && (!pageIsDark || forced);
+// that is dark already is left alone.
+function shouldInvert({ systemDark, enabled, siteDisabled, pageIsDark }) {
+  return systemDark && enabled && !siteDisabled && !pageIsDark;
 }

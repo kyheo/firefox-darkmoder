@@ -4,7 +4,6 @@
 
 const CLASS = "darkmoder-on";
 const root = document.documentElement;
-const host = location.hostname;
 
 // Nothing is inverted while the system is in light mode. Sites that follow the
 // system switch theme when it does; so do we.
@@ -38,13 +37,11 @@ const BG = "data-darkmoder-bg";
 // Only the outermost dark blocks are kept: a block's descendants come right
 // after it, so checking the last kept block is enough.
 function decideMarks(els, keptAbove, out) {
-  // A dark page that is inverted anyway (forced) is meant to be flipped whole.
-  const findKeep = !pageIsDark;
   let lastKeep = keptAbove;
   for (const el of els) {
     const style = getComputedStyle(el);
     let keep = false;
-    if (findKeep && !lastKeep?.contains(el) && isDarkBackgroundColor(style.backgroundColor)) {
+    if (!lastKeep?.contains(el) && isDarkBackgroundColor(style.backgroundColor)) {
       const rect = el.getBoundingClientRect();
       keep = isBigBlock(rect.width, rect.height, window.innerWidth);
       if (keep) lastKeep = el;
@@ -124,7 +121,6 @@ function apply({ onlyChanged = false } = {}) {
     enabled: settings.enabled,
     siteDisabled: Boolean(matchingRule(location.href, settings.disabledSites)),
     pageIsDark,
-    forced: settings.forcedSites.includes(host),
   });
   root.classList.toggle(CLASS, on);
   const state = `${on}/${pageIsDark}`;
