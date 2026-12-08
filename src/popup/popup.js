@@ -4,6 +4,7 @@ const hostLabel = document.getElementById("host");
 const note = document.getElementById("note");
 const brightness = document.getElementById("brightness");
 const brightnessValue = document.getElementById("brightnessValue");
+const accessButton = document.getElementById("access");
 brightness.min = IMAGE_BRIGHTNESS.min;
 brightness.max = IMAGE_BRIGHTNESS.max;
 
@@ -23,10 +24,19 @@ async function render() {
     // No content script in this tab: see below.
   }
 
+  // Without site access (see hasSiteAccess) the content script only runs
+  // after this click, and may not have answered yet: say that first.
+  const access = await hasSiteAccess();
+  accessButton.hidden = access;
+  if (!access) {
+    note.textContent = "Darkmoder isn't allowed on websites, so pages load light first.";
+  }
+
   if (!host || !status) {
     hostLabel.textContent = "this page";
     siteBox.disabled = true;
     siteBox.checked = false;
+    if (!access) return;
     // Firefox keeps extensions off about: pages, its own sites and the PDF
     // viewer. On an ordinary web page the tab was most likely open before
     // Darkmoder was installed or reloaded: Firefox only adds it to pages loaded
@@ -48,7 +58,9 @@ async function render() {
   // changed in the options page.
   const broaderRule = Boolean(rule) && rule !== host;
   siteBox.disabled = !s.enabled || !status.systemDark || broaderRule;
-  if (!status.systemDark) {
+  if (!access) {
+    // Said above.
+  } else if (!status.systemDark) {
     note.textContent = "The system is in light mode, so pages are left alone.";
   } else if (broaderRule) {
     note.textContent = `Ignored by the rule "${rule}". Change it under Ignored sites.`;
@@ -78,6 +90,11 @@ enabledBox.onchange = async () => {
 };
 
 document.getElementById("options").onclick = () => {
+  browser.runtime.openOptionsPage();
+  window.close();
+};
+// The settings page asks: Firefox's permission prompt would close this popup.
+accessButton.onclick = () => {
   browser.runtime.openOptionsPage();
   window.close();
 };

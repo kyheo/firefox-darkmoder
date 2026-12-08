@@ -81,6 +81,11 @@ Release Firefox only installs signed extensions. Two options for a personal one:
 
 ## Limits
 
+- Darkmoder needs access to every site to darken pages as they load. Firefox lets you switch that off
+  (`about:addons` → Darkmoder → Permissions → "Access your data for all websites") and doesn't always grant it when
+  a signed version is installed. Without it pages load light and only turn dark after a click on the toolbar
+  button. Darkmoder then shows a red `!` on that button and opens its settings page, which has a button to allow
+  it.
 - Firefox doesn't run extensions on `about:` pages, `addons.mozilla.org` or the PDF viewer.
 - The system theme is read through `prefers-color-scheme`, so Firefox's *Settings → Website appearance* (and a dark
   or light Firefox theme) can override it. With `privacy.resistFingerprinting` on, Firefox always reports light and

@@ -99,3 +99,19 @@ test("settingsToSync merges ignored sites and lets synced values win", () => {
   const synced = { disabledSites: ["b.com", "c.com"], imageBrightness: 0.8 };
   assert.deepEqual(json(settingsToSync(local, synced)), { enabled: false, disabledSites: ["b.com", "c.com", "a.com"] });
 });
+
+test("site access is checked and asked for on every site", async () => {
+  const calls = [];
+  const permissions = {
+    contains: async (p) => (calls.push(["contains", p]), false),
+    request: async (p) => (calls.push(["request", p]), true),
+  };
+  const box = { URL, browser: { permissions } };
+  vm.runInNewContext(fs.readFileSync(path.join(__dirname, "../src/settings.js"), "utf8"), box);
+  assert.equal(await box.hasSiteAccess(), false);
+  assert.equal(await box.requestSiteAccess(), true);
+  assert.deepEqual(JSON.parse(JSON.stringify(calls)), [
+    ["contains", { origins: ["<all_urls>"] }],
+    ["request", { origins: ["<all_urls>"] }],
+  ]);
+});

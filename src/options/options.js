@@ -32,4 +32,14 @@ saveButton.onclick = async () => {
 
 rulesBox.oninput = () => show("");
 
+// Site access (see hasSiteAccess): asked for here, where a click can ask.
+const access = document.getElementById("access");
+async function showAccess() {
+  access.hidden = await hasSiteAccess();
+}
+document.getElementById("grant").onclick = () => requestSiteAccess().then(showAccess);
+browser.permissions.onAdded.addListener(showAccess);
+browser.permissions.onRemoved.addListener(showAccess);
+
 load();
+showAccess();

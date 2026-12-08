@@ -51,6 +51,21 @@ function imageBrightnessOf(value) {
   return Math.min(IMAGE_BRIGHTNESS.max, Math.max(IMAGE_BRIGHTNESS.min, value));
 }
 
+// Access to every site, which the content script needs to run on page load.
+// In Manifest V3 the user can switch it off in about:addons (Permissions), and
+// Firefox doesn't always grant it on install or update. Without it the content
+// script only runs once the toolbar button is clicked: pages load light first.
+const ALL_SITES = { origins: ["<all_urls>"] };
+
+function hasSiteAccess() {
+  return browser.permissions.contains(ALL_SITES);
+}
+
+// Must be called straight from a click: Firefox asks the user.
+function requestSiteAccess() {
+  return browser.permissions.request(ALL_SITES);
+}
+
 function hostnameOf(url) {
   try {
     return new URL(url).hostname;

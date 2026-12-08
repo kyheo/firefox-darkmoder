@@ -39,6 +39,13 @@ label {
   text-align: right;
   color: #9a9aa2;
 }
-#options {
+#options,
+#access {
   margin-top: 10px;
+}
+#access {
+  display: block;
+}
+#access[hidden] {
+  display: none;
 }

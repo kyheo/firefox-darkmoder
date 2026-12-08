@@ -32,6 +32,12 @@ textarea {
   align-items: center;
   margin-top: 8px;
 }
+#access {
+  margin-bottom: 24px;
+  padding: 4px 16px 16px;
+  border: 1px solid #d70022;
+  border-radius: 4px;
+}
 #status.error {
   color: #ff8a80;
 }

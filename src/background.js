@@ -65,6 +65,20 @@ browser.menus.onClicked.addListener(async (info, tab) => {
   if (info.menuItemId === MENU) await flipSite(tab);
 });
 
+// Without access to every site, pages load light until the toolbar button is
+// clicked (see hasSiteAccess). Flag it on the toolbar button, and on install or
+// update open the settings page, which asks for it.
+async function checkSiteAccess({ ask = false } = {}) {
+  const ok = await hasSiteAccess();
+  await browser.action.setBadgeText({ text: ok ? "" : "!" });
+  if (!ok) await browser.action.setBadgeBackgroundColor({ color: "#d70022" });
+  if (!ok && ask) await browser.runtime.openOptionsPage();
+}
+checkSiteAccess();
+browser.runtime.onInstalled.addListener(() => checkSiteAccess({ ask: true }));
+browser.permissions.onAdded.addListener(() => checkSiteAccess());
+browser.permissions.onRemoved.addListener(() => checkSiteAccess());
+
 // Sites could be forced on (inverted though dark already) up to 0.4.0; that
 // list is no longer used.
 browser.storage.local.remove("forcedSites");
