@@ -1,14 +1,45 @@
 // Settings shared by the content script, background script and popup.
-// Stored in browser.storage.local:
+// Stored in browser.storage.sync, so they follow the Firefox account to other
+// machines (with Firefox Sync on and add-ons ticked; without it, sync storage
+// just stays on this machine). Up to 0.5.0 they were in storage.local; see
+// moveSettingsToSync.
 //   enabled: boolean          - master switch
 //   disabledSites: string[]   - rules for pages where dark mode is off (see matchingRule)
 //   imageBrightness: number   - how bright pictures are on inverted pages (see imageBrightnessOf)
 
 const DEFAULTS = { enabled: true, disabledSites: [], imageBrightness: 0.65 };
 
+const KEYS = Object.keys(DEFAULTS);
+
 async function loadSettings() {
-  const s = { ...DEFAULTS, ...(await browser.storage.local.get(DEFAULTS)) };
+  // Local values still count until the background script has moved them.
+  const [local, synced] = await Promise.all([browser.storage.local.get(KEYS), browser.storage.sync.get(KEYS)]);
+  const s = { ...DEFAULTS, ...local, ...synced };
   return { ...s, imageBrightness: imageBrightnessOf(s.imageBrightness) };
+}
+
+async function saveSettings(values) {
+  await browser.storage.sync.set(values);
+}
+
+// What to write to sync storage when moving this machine's local settings
+// there. Ignored sites are merged with any synced from another machine; for
+// the rest, a synced value wins.
+function settingsToSync(local, synced) {
+  const out = {};
+  for (const [key, value] of Object.entries(local)) {
+    if (key === "disabledSites") out[key] = [...new Set([...(synced[key] ?? []), ...value])];
+    else if (!(key in synced)) out[key] = value;
+  }
+  return out;
+}
+
+async function moveSettingsToSync() {
+  const local = await browser.storage.local.get(KEYS);
+  if (!Object.keys(local).length) return;
+  const synced = await browser.storage.sync.get(KEYS);
+  await saveSettings(settingsToSync(local, synced));
+  await browser.storage.local.remove(Object.keys(local));
 }
 
 // Pictures are dimmed so they don't glare on a dark page: 1 leaves them as
@@ -78,5 +109,5 @@ function withSite(disabledSites, hostname, on) {
 
 async function setSite(hostname, on) {
   const { disabledSites } = await loadSettings();
-  await browser.storage.local.set({ disabledSites: withSite(disabledSites, hostname, on) });
+  await saveSettings({ disabledSites: withSite(disabledSites, hostname, on) });
 }

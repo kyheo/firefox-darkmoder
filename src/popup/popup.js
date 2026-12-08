@@ -70,10 +70,10 @@ function showBrightness() {
 brightness.oninput = showBrightness;
 // Saved when let go, not on every step: each save makes every open tab look
 // at its page again.
-brightness.onchange = () => browser.storage.local.set({ imageBrightness: imageBrightnessOf(Number(brightness.value)) });
+brightness.onchange = () => saveSettings({ imageBrightness: imageBrightnessOf(Number(brightness.value)) });
 
 enabledBox.onchange = async () => {
-  await browser.storage.local.set({ enabled: enabledBox.checked });
+  await saveSettings({ enabled: enabledBox.checked });
   render();
 };
 

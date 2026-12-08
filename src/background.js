@@ -68,3 +68,6 @@ browser.menus.onClicked.addListener(async (info, tab) => {
 // Sites could be forced on (inverted though dark already) up to 0.4.0; that
 // list is no longer used.
 browser.storage.local.remove("forcedSites");
+
+// Settings were in storage.local up to 0.5.0.
+moveSettingsToSync();

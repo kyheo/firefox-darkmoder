@@ -18,6 +18,8 @@ A personal Firefox extension that puts every website in dark mode while the syst
   one rule per line: a domain (`example.com`, which includes its subdomains), a domain with a path
   (`example.com/live`), or a host with a port (`homeassistant.local:8123`). Sites switched off from the popup are
   in the same list.
+- Settings and ignored sites are kept in Firefox's sync storage, so with Firefox Sync on (and add-ons ticked in
+  what it syncs) they follow you to your other machines.
 - `Alt+Shift+D`, and "Dark on <site>" in the page's right-click menu, do the same as that box for the current site.
 
 ## Layout

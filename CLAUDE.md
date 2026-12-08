@@ -5,7 +5,7 @@ listing, no build step, no dependencies. See `README.md` for layout and how to l
 
 - Plain JavaScript, no bundler: the extension is the `src/` folder as-is.
 - `settings.js` is loaded before the other scripts (manifest `js`/`scripts` lists, `<script>` in the popup) and
-  provides `loadSettings`, `setSite`, `hostnameOf` as globals. Keep storage access in there.
+  provides `loadSettings`, `saveSettings`, `setSite`, `hostnameOf` as globals. Keep storage access in there.
 - `detect.js` (loaded before `content.js`) holds the page decisions as pure functions of computed style values,
   so `tests/detect.test.js` can check them in Node. Keep DOM access in `content.js`.
 - Only active while the system is in dark mode (`prefers-color-scheme: dark`, checked in `content.js`).
