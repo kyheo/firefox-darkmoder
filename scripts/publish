@@ -1,11 +1,21 @@
 #!/usr/bin/env bash
-# Signs the extension unlisted on AMO and leaves the signed .xpi in web-ext-artifacts/. Unlisted means it isn't
-# published anywhere; open the .xpi in Firefox to install it. Then tags the commit v<version> and pushes main and
-# the tag to origin. Run it on main. Usage: scripts/publish
+# Releases a new version: sets it in src/manifest.json and commits that, signs the extension unlisted on AMO
+# (the signed .xpi lands in web-ext-artifacts/; unlisted means it isn't published anywhere, open the .xpi in
+# Firefox to install it), then tags the commit v<version> and pushes main and the tag to origin. Run it on main.
+# Usage: scripts/publish <version>, e.g. scripts/publish 0.7.0
+# Given the version already in the manifest, it skips the bump: that retries a release whose signing or push
+# failed, or publishes a version set by hand.
 # Needs the AMO API key and secret (https://addons.mozilla.org/developers/addon/api/key/) in WEB_EXT_API_KEY and
 # WEB_EXT_API_SECRET, which web-ext reads itself. Set them in your shell profile, never in this repo.
 set -euo pipefail
 cd "$(dirname "$0")/.."
+
+version="${1:-}"
+# What Firefox accepts as a version: up to four numbers.
+if [[ $# -ne 1 || ! "$version" =~ ^[0-9]+(\.[0-9]+){0,3}$ ]]; then
+    echo 'Usage: scripts/publish <version>, e.g. scripts/publish 0.7.0' >&2
+    exit 1
+fi
 
 # The version in package.json, which Dependabot keeps up to date.
 WEB_EXT="web-ext@$(node -p 'require("./package.json").devDependencies["web-ext"]')"
@@ -40,10 +50,17 @@ if ! git merge-base --is-ancestor origin/main HEAD; then
     exit 1
 fi
 
-# AMO refuses a version it has signed before.
-version=$(node -p 'require("./src/manifest.json").version')
+# AMO only signs a version higher than the ones before.
+current=$(node -p 'require("./src/manifest.json").version')
+if [[ "$version" != "$current" ]] && ! node -e '
+    const [a, b] = process.argv.slice(1).map((v) => v.split(".").map(Number));
+    for (let i = 0; i < 4; i++) if ((a[i] ?? 0) !== (b[i] ?? 0)) process.exit((a[i] ?? 0) > (b[i] ?? 0) ? 0 : 1);
+    process.exit(1);' "$version" "$current"; then
+    echo "Error: $version isn't higher than $current, the version in src/manifest.json." >&2
+    exit 1
+fi
 if compgen -G "web-ext-artifacts/*-$version.xpi" >/dev/null; then
-    echo "Error: $version is already signed (web-ext-artifacts/); bump version in src/manifest.json." >&2
+    echo "Error: $version is already signed (web-ext-artifacts/); pick a higher version." >&2
     exit 1
 fi
 
@@ -51,14 +68,39 @@ fi
 tag="v$version"
 if git rev-parse -q --verify "refs/tags/$tag" >/dev/null \
     && [[ "$(git rev-parse "$tag^{commit}")" != "$(git rev-parse HEAD)" ]]; then
-    echo "Error: tag $tag already exists on another commit; bump version in src/manifest.json." >&2
+    echo "Error: tag $tag already exists on another commit; pick a higher version." >&2
     exit 1
 fi
 
-scripts/check
+if [[ "$version" != "$current" ]]; then
+    echo "== Setting version $current -> $version in src/manifest.json"
+    node -e '
+        const fs = require("fs");
+        const [file, from, to] = process.argv.slice(1);
+        const text = fs.readFileSync(file, "utf8");
+        const line = `"version": "${from}"`;
+        if (text.split(line).length !== 2) throw new Error(`expected one ${line} in ${file}`);
+        fs.writeFileSync(file, text.replace(line, `"version": "${to}"`));' src/manifest.json "$current" "$version"
+fi
+
+# On the new version, so the lint sees the manifest that gets signed.
+if ! scripts/check; then
+    [[ "$version" == "$current" ]] || git checkout -- src/manifest.json
+    echo "Error: checks failed; nothing committed, the version is back at $current." >&2
+    exit 1
+fi
+
+if [[ "$version" != "$current" ]]; then
+    # Only the manifest, whatever else is staged (the handoff doc may be).
+    git commit -q -m "Bump version to $version" -- src/manifest.json
+    echo "== Committed: Bump version to $version"
+fi
 
 echo "== Signing $version (web-ext sign, unlisted)"
-npx --yes "$WEB_EXT" sign --channel=unlisted --source-dir=src
+if ! npx --yes "$WEB_EXT" sign --channel=unlisted --source-dir=src; then
+    echo "Signing failed. The version commit stays; retry with: scripts/publish $version" >&2
+    exit 1
+fi
 
 git rev-parse -q --verify "refs/tags/$tag" >/dev/null || git tag -a "$tag" -m "Release $version"
 

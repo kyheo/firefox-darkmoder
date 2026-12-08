@@ -75,12 +75,14 @@ Release Firefox only installs signed extensions. Two options for a personal one:
 
 - **Sign it unlisted on AMO** (keeps your normal Firefox): create API keys at
   <https://addons.mozilla.org/developers/addon/api/key/> and export them as `WEB_EXT_API_KEY` and
-  `WEB_EXT_API_SECRET` in your shell profile. Bump `version` in `manifest.json`, commit, then run
-  `scripts/publish`: it runs `scripts/check`, then `web-ext sign --channel=unlisted`, and refuses to start with
-  uncommitted changes (`.handoff/next.md` aside), missing keys or an already-signed version. The signed `.xpi` lands in
-  `web-ext-artifacts/`; open it in Firefox to install. Unlisted means it isn't published anywhere. Then it tags
-  the commit `v<version>` and pushes `main` and the tag to GitHub, so run it on `main`: it refuses other branches,
-  and a `main` that is behind GitHub.
+  `WEB_EXT_API_SECRET` in your shell profile. Then, on `main`, run `scripts/publish <version>` (e.g.
+  `scripts/publish 0.7.0`). It sets that version in `manifest.json`, runs `scripts/check`, commits the change
+  ("Bump version to …"), signs with `web-ext sign --channel=unlisted`, tags the commit `v<version>` and pushes
+  `main` and the tag to GitHub. The signed `.xpi` lands in `web-ext-artifacts/`; open it in Firefox to install.
+  Unlisted means it isn't published anywhere. It refuses to start with uncommitted changes (`.handoff/next.md`
+  aside), missing keys, a version that isn't higher than the current one or is already signed, another branch,
+  or a `main` that is behind GitHub. If signing or the push fails, run it again with the same version: the
+  manifest has it already, so it skips the bump.
 - **Firefox Developer Edition or Nightly**: set `xpinstall.signatures.required` to `false` in `about:config`, zip
   the contents of `src/` and install the zip from `about:addons` → gear → *Install Add-on From File*.
 
