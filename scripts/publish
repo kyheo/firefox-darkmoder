@@ -19,9 +19,12 @@ if (( ${#missing[@]} )); then
     exit 1
 fi
 
-# Sign exactly what's committed, so every signed version can be found in git.
-if [[ -n "$(git status --porcelain)" ]]; then
-    echo 'Error: uncommitted changes; commit or stash them first.' >&2
+# Sign exactly what's committed, so every signed version can be found in git. The handoff doc is the one exception:
+# it's notes between work sessions, often left uncommitted, and not part of the extension.
+changes=$(git status --porcelain -- . ':(exclude).handoff/next.md')
+if [[ -n "$changes" ]]; then
+    echo 'Error: uncommitted changes; commit or stash them first:' >&2
+    echo "$changes" >&2
     exit 1
 fi
 
