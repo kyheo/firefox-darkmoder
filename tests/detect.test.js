@@ -145,14 +145,11 @@ test("isBackgroundPicture skips page-sized textures", () => {
 });
 
 test("shouldInvert", () => {
-  const base = { systemDark: true, enabled: true, siteDisabled: false, pageIsDark: false, forced: false };
+  const base = { systemDark: true, enabled: true, siteDisabled: false, pageIsDark: false };
   assert.equal(shouldInvert(base), true);
   assert.equal(shouldInvert({ ...base, systemDark: false }), false);
   assert.equal(shouldInvert({ ...base, enabled: false }), false);
   assert.equal(shouldInvert({ ...base, siteDisabled: true }), false);
-  // Dark pages are left alone unless forced; forcing doesn't beat the rest.
+  // Dark pages are left alone.
   assert.equal(shouldInvert({ ...base, pageIsDark: true }), false);
-  assert.equal(shouldInvert({ ...base, pageIsDark: true, forced: true }), true);
-  assert.equal(shouldInvert({ ...base, pageIsDark: true, forced: true, siteDisabled: true }), false);
-  assert.equal(shouldInvert({ ...base, pageIsDark: true, forced: true, systemDark: false }), false);
 });

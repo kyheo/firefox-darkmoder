@@ -17,18 +17,20 @@ browser.commands.onCommand.addListener(async (command) => {
   const host = hostnameOf(tab?.url ?? "");
   if (!host) return;
 
-  let status;
+  let systemDark = false;
   try {
-    status = await browser.tabs.sendMessage(tab.id, { type: "darkmoder-status" });
+    ({ systemDark } = await browser.tabs.sendMessage(tab.id, { type: "darkmoder-status" }));
   } catch {
     return; // no content script here (about: pages, addons.mozilla.org, ...)
   }
-  const { active, pageIsDark, systemDark } = status;
   if (!systemDark) return; // nothing to toggle in light mode
-  const s = await loadSettings();
   // A broader ignore rule (a parent domain, a path) can only be changed in the
-  // options page; the shortcut would just add a forced site that never applies.
-  const rule = matchingRule(tab.url, s.disabledSites);
-  if (!active && rule && rule !== host) return;
-  await setSite(host, nextSiteMode({ active, pageIsDark, forced: s.forcedSites.includes(host) }));
+  // options page, as in the popup.
+  const rule = matchingRule(tab.url, (await loadSettings()).disabledSites);
+  if (rule && rule !== host) return;
+  await setSite(host, Boolean(rule));
 });
+
+// Sites could be forced on (inverted though dark already) up to 0.4.0; that
+// list is no longer used.
+browser.storage.local.remove("forcedSites");

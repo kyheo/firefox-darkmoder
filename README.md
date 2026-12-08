@@ -2,8 +2,7 @@
 
 A personal Firefox extension that puts every website in dark mode while the system is in dark mode.
 
-- It follows the system theme, switching open pages as soon as it changes. In light mode every page is left alone,
-  including sites forced on.
+- It follows the system theme, switching open pages as soon as it changes. In light mode every page is left alone.
 - Light pages are inverted (`filter: invert(1) hue-rotate(180deg)`), with images, video, canvases and iframes
   inverted back so they keep their real colours. Images are dimmed to 65% so they don't glare; hovering one shows
   it at full brightness.
@@ -12,13 +11,14 @@ A personal Firefox extension that puts every website in dark mode while the syst
   background, or their text colour when the background is see-through (wallpaper themes such as Home Assistant's
   frosted glass). Sites with their own dark mode count once they've switched to it, and the check reruns when the
   system theme or the page's theme changes.
-- The toolbar popup turns it off everywhere, or on/off for the current site (including forcing it on a site that
-  looks dark already). Per-site choices are remembered.
+- The toolbar popup turns it off everywhere, or for the current site: "Dark on <site>" is ticked on every site
+  that isn't ignored, whether Darkmoder inverts it (light) or leaves it alone (dark already). Untick it when a site
+  looks wrong or should stay as it is; that adds the site to the ignored sites.
 - **Ignored sites** (popup button, or `about:addons` → Darkmoder → Preferences) lists the pages it leaves alone,
   one rule per line: a domain (`example.com`, which includes its subdomains), a domain with a path
   (`example.com/live`), or a host with a port (`homeassistant.local:8123`). Sites switched off from the popup are
   in the same list.
-- `Alt+Shift+D` toggles the current site.
+- `Alt+Shift+D` does the same as that box for the current site.
 
 ## Layout
 
