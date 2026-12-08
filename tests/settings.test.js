@@ -7,9 +7,19 @@ const fs = require("node:fs");
 const path = require("node:path");
 const vm = require("node:vm");
 
-const sandbox = { URL };
+const sandbox = { URL, TextEncoder };
 vm.runInNewContext(fs.readFileSync(path.join(__dirname, "../src/settings.js"), "utf8"), sandbox);
-const { normalizeRule, matchingRule, hostnameOf, withSite, imageBrightnessOf, settingsToSync } = sandbox;
+const {
+  normalizeRule,
+  matchingRule,
+  hostnameOf,
+  withSite,
+  imageBrightnessOf,
+  settingsToSync,
+  siteCssRulesFor,
+  siteCssFor,
+  siteCssBytes,
+} = sandbox;
 
 test("normalizeRule cleans up what people type or paste", () => {
   assert.equal(normalizeRule("  Example.com "), "example.com");
@@ -114,4 +124,39 @@ test("site access is checked and asked for on every site", async () => {
     ["contains", { origins: ["<all_urls>"] }],
     ["request", { origins: ["<all_urls>"] }],
   ]);
+});
+
+test("site fixes: every matching rule applies, broadest first", () => {
+  const siteCss = {
+    "example.com/live": "a",
+    "news.example.com": "b",
+    "example.com": "c",
+    "other.org": "d",
+    "example.com:8080": "e",
+  };
+  // Arrays from the vm sandbox have another Array prototype: compare copies.
+  const rules = (url) => [...siteCssRulesFor(url, siteCss)];
+  assert.deepEqual(rules("https://example.com/live/now"), ["example.com", "example.com/live"]);
+  assert.deepEqual(rules("https://news.example.com/live"), ["example.com", "example.com/live", "news.example.com"]);
+  assert.deepEqual(rules("https://example.com:8080/"), ["example.com", "example.com:8080"]);
+  assert.deepEqual(rules("https://example.com/lively"), ["example.com"]);
+  assert.deepEqual(rules("https://unrelated.net/"), []);
+  assert.deepEqual(rules("not a url"), []);
+});
+
+test("site fixes are nested in html.darkmoder-on", () => {
+  const css = siteCssFor("https://www.example.com/", { "example.com": ".logo { filter: none !important; }" });
+  assert.equal(css, "/* example.com */\nhtml.darkmoder-on {\n.logo { filter: none !important; }\n}\n");
+  assert.equal(siteCssFor("https://other.org/", { "example.com": "x {}" }), "");
+});
+
+test("a rule can't end the comment it's named in", () => {
+  const css = siteCssFor("https://example.com/a*/b", { "example.com/a*/b": "x {}" });
+  assert.ok(css.startsWith("/* example.com/a* /b */\n"), css);
+});
+
+test("siteCssBytes counts the key and the value as JSON, in UTF-8", () => {
+  assert.equal(siteCssBytes("a.com", "x"), "css:a.com".length + '"x"'.length);
+  assert.equal(siteCssBytes("a.com", "é"), "css:a.com".length + 4); // "é" is 2 bytes, plus quotes
+  assert.equal(siteCssBytes("a.com", 'a"b'), "css:a.com".length + '"a\\"b"'.length);
 });

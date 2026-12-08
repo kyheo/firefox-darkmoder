@@ -43,3 +43,121 @@ browser.permissions.onRemoved.addListener(showAccess);
 
 load();
 showAccess();
+
+// Site fixes (see siteCssFor). editing is the rule of the fix shown, or null
+// for a new one; saving it under another rule moves it there.
+const fixList = document.getElementById("fixList");
+const fixRule = document.getElementById("fixRule");
+const fixCss = document.getElementById("fixCss");
+const fixSize = document.getElementById("fixSize");
+const fixStatus = document.getElementById("fixStatus");
+const fixDelete = document.getElementById("fixDelete");
+let fixes = {};
+let editing = null;
+
+function showFix(message, isError = false) {
+  fixStatus.textContent = message;
+  fixStatus.classList.toggle("error", isError);
+}
+
+function showSize() {
+  const bytes = siteCssBytes(normalizeRule(fixRule.value) ?? fixRule.value.trim(), fixCss.value);
+  fixSize.textContent = `${(bytes / 1024).toFixed(1)} of ${SITE_CSS_MAX_BYTES / 1024} KB`;
+  fixSize.classList.toggle("error", bytes > SITE_CSS_MAX_BYTES);
+}
+
+function edit(rule, prefill = "") {
+  editing = rule;
+  fixRule.value = rule ?? prefill;
+  fixCss.value = rule ? fixes[rule] : "";
+  fixDelete.disabled = !rule;
+  showSize();
+  for (const button of fixList.querySelectorAll("button")) {
+    button.setAttribute("aria-current", String(button.dataset.rule === rule));
+  }
+}
+
+async function loadFixes() {
+  fixes = await loadSiteCss();
+  fixList.replaceChildren(
+    ...Object.keys(fixes)
+      .sort(compareRules)
+      .map((rule) => {
+        const li = document.createElement("li");
+        const button = document.createElement("button");
+        button.textContent = rule;
+        button.dataset.rule = rule;
+        button.onclick = () => {
+          edit(rule);
+          showFix("");
+        };
+        li.append(button);
+        return li;
+      }),
+  );
+}
+
+document.getElementById("fixSave").onclick = async () => {
+  const rule = normalizeRule(fixRule.value);
+  if (!rule) {
+    showFix("The site isn't a domain or domain/path.", true);
+    return;
+  }
+  if (!fixCss.value.trim()) {
+    showFix("Nothing to save. Delete removes a fix.", true);
+    return;
+  }
+  if (siteCssBytes(rule, fixCss.value) > SITE_CSS_MAX_BYTES) {
+    showFix(`Too long: Firefox's sync storage holds ${SITE_CSS_MAX_BYTES / 1024} KB per site.`, true);
+    return;
+  }
+  if (rule !== editing && fixes[rule] !== undefined && !confirm(`Replace the fix for ${rule}?`)) return;
+  try {
+    await saveSiteCss(rule, fixCss.value);
+    if (editing && editing !== rule) await saveSiteCss(editing, "");
+  } catch (e) {
+    // Past the per-site limit, or sync storage's 100 KB in all.
+    showFix(`Couldn't save: ${e.message}`, true);
+    return;
+  }
+  await loadFixes();
+  edit(rule);
+  showFix("Saved.");
+};
+
+document.getElementById("fixNew").onclick = () => {
+  edit(null);
+  showFix("");
+  fixRule.focus();
+};
+
+fixDelete.onclick = async () => {
+  if (!editing || !confirm(`Delete the fix for ${editing}?`)) return;
+  await saveSiteCss(editing, "");
+  await loadFixes();
+  edit(null);
+  showFix("Deleted.");
+};
+
+fixRule.oninput = fixCss.oninput = () => {
+  showSize();
+  showFix("");
+};
+
+// The popup opens this page with #fix=<page URL>: show the most specific fix
+// that covers that page, or start a new one for its site.
+async function startFixes() {
+  await loadFixes();
+  const url = new URLSearchParams(location.hash.slice(1)).get("fix");
+  if (!url) {
+    edit(null);
+    return;
+  }
+  const rules = siteCssRulesFor(url, fixes);
+  if (rules.length) edit(rules.at(-1));
+  else edit(null, hostnameOf(url));
+  document.getElementById("fixes").scrollIntoView();
+  fixCss.focus();
+}
+
+startFixes();

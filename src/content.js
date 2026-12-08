@@ -12,6 +12,7 @@ const systemDark = matchMedia("(prefers-color-scheme: dark)");
 if (systemDark.matches) root.classList.add(CLASS);
 
 let settings = null;
+let siteCss = {}; // site fixes, { rule: css } (see siteCssFor)
 let pageIsDark = false;
 
 // The decisions themselves are in detect.js. Filters don't change computed
@@ -141,6 +142,31 @@ function apply({ onlyChanged = false } = {}) {
   changedParents.clear();
   addedElements.clear();
   reportState(on);
+  applySiteCss();
+}
+
+// The site fixes for this URL, injected by the background script (see there).
+// Rechecked on every pass, so a site that changes page without reloading gets
+// the fixes for its new path. Messages go one at a time, so each removes what
+// the one before it added.
+let wantedCss = "";
+let injectedCss = "";
+let cssQueue = Promise.resolve();
+function applySiteCss() {
+  const css = siteCssFor(location.href, siteCss);
+  if (css === wantedCss) return;
+  wantedCss = css;
+  cssQueue = cssQueue.then(async () => {
+    if (wantedCss === injectedCss) return;
+    const add = wantedCss;
+    try {
+      await browser.runtime.sendMessage({ type: "darkmoder-css", add, remove: injectedCss });
+      injectedCss = add;
+    } catch {
+      // Not injected: the next pass tries again.
+      if (wantedCss === add) wantedCss = injectedCss;
+    }
+  });
 }
 
 // How bright pictures are, for dark.css. Written only when it differs: it's
@@ -170,8 +196,9 @@ window.addEventListener("pageshow", (e) => {
   reportState(on);
 });
 
-loadSettings().then((s) => {
+Promise.all([loadSettings(), loadSiteCss()]).then(([s, css]) => {
   settings = s;
+  siteCss = css;
   apply();
 });
 
@@ -256,7 +283,7 @@ systemDark.addEventListener("change", checkPage);
 
 browser.storage.onChanged.addListener(async (_changes, area) => {
   if (area !== "sync" && area !== "local") return; // local: settings from before 0.6
-  settings = await loadSettings();
+  [settings, siteCss] = await Promise.all([loadSettings(), loadSiteCss()]);
   apply();
 });
 

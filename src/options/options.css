@@ -38,6 +38,39 @@ textarea {
   border: 1px solid #d70022;
   border-radius: 4px;
 }
+#fixList {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 0;
+  list-style: none;
+}
+#fixList:empty {
+  display: none;
+}
+#fixList button[aria-current="true"] {
+  font-weight: 600;
+}
+.field {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  margin-bottom: 8px;
+}
+.field input {
+  flex: 1;
+  font: 13px ui-monospace, monospace;
+  padding: 4px 8px;
+  color: inherit;
+  background: #2a2a30;
+  border: 1px solid #44444c;
+  border-radius: 4px;
+}
+#fixSize {
+  color: #9a9aa2;
+}
+#fixSize.error,
+#fixStatus.error,
 #status.error {
   color: #ff8a80;
 }

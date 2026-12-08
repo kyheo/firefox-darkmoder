@@ -28,6 +28,25 @@
       <button id="save">Save</button>
       <span id="status" role="status"></span>
     </div>
+    <h1 id="fixes">Site fixes</h1>
+    <p>
+      CSS of your own for a site that inverts badly, applied only while Darkmoder inverts it. The site is a rule as
+      above; every fix whose rule covers the page applies, the broadest first. Add <code>!important</code> to beat
+      the page's styles and Darkmoder's. Your CSS is nested in <code>html.darkmoder-on</code>, so write
+      <code>&amp;</code> for <code>&lt;html&gt;</code> itself, and <code>@import</code> or <code>@font-face</code>
+      won't work.
+    </p>
+    <p>For example, to show a logo the way the site draws it: <code>.logo { filter: none !important; }</code></p>
+    <ul id="fixList"></ul>
+    <label class="field">Site <input id="fixRule" placeholder="example.com" spellcheck="false" autocomplete="off" /></label>
+    <textarea id="fixCss" rows="12" spellcheck="false" autocomplete="off"></textarea>
+    <div class="actions">
+      <button id="fixSave">Save</button>
+      <button id="fixNew">New</button>
+      <button id="fixDelete">Delete</button>
+      <span id="fixSize"></span>
+      <span id="fixStatus" role="status"></span>
+    </div>
     <script src="../settings.js"></script>
     <script src="options.js"></script>
   </body>

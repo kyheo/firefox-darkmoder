@@ -9,6 +9,20 @@ browser.runtime.onMessage.addListener((msg, sender) => {
   browser.action.setIcon({ tabId: sender.tab.id, path });
 });
 
+// Site fixes (see siteCssFor): the content script sends the CSS its page
+// should have now and the CSS it had, and keeps track of which is which, since
+// this script can be unloaded between messages. Injected as a user stylesheet:
+// a page's Content-Security-Policy can't block it, and its !important wins
+// over the page's and dark.css's.
+async function swapSiteCss(target, { add, remove }) {
+  if (remove) await browser.scripting.removeCSS({ target, css: remove, origin: "USER" });
+  if (add) await browser.scripting.insertCSS({ target, css: add, origin: "USER" });
+}
+browser.runtime.onMessage.addListener((msg, sender) => {
+  if (msg?.type !== "darkmoder-css" || sender.tab?.id == null) return;
+  return swapSiteCss({ tabId: sender.tab.id, frameIds: [sender.frameId] }, msg);
+});
+
 // "Dark on <site>" for a tab, as the popup shows it: { host, on }, or null
 // when it can't be switched from here (pages Firefox keeps extensions off,
 // light mode, Darkmoder off everywhere, or a broader ignore rule such as a

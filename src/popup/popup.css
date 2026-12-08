@@ -39,7 +39,15 @@ label {
   text-align: right;
   color: #9a9aa2;
 }
-#options,
+.buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 10px;
+}
+.buttons [hidden] {
+  display: none;
+}
 #access {
   margin-top: 10px;
 }

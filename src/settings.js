@@ -92,26 +92,30 @@ function normalizeRule(text) {
   return host + path;
 }
 
-// The first rule that covers this URL, or null.
-function matchingRule(url, rules) {
-  let u;
+// Whether a rule covers a parsed URL.
+function ruleCovers(u, rule) {
+  const slash = rule.indexOf("/");
+  const ruleHost = slash < 0 ? rule : rule.slice(0, slash);
+  const rulePath = slash < 0 ? "" : rule.slice(slash);
+  const host = ruleHost.includes(":") ? u.host : u.hostname;
+  if (host !== ruleHost && !host.endsWith(`.${ruleHost}`)) return false;
+  // "/live" covers /live and /live/..., not /lively.
+  const dir = rulePath.endsWith("/") ? rulePath : `${rulePath}/`;
+  return !rulePath || u.pathname === rulePath || u.pathname.startsWith(dir);
+}
+
+function parseUrl(url) {
   try {
-    u = new URL(url);
+    return new URL(url);
   } catch {
     return null;
   }
-  for (const rule of rules) {
-    const slash = rule.indexOf("/");
-    const ruleHost = slash < 0 ? rule : rule.slice(0, slash);
-    const rulePath = slash < 0 ? "" : rule.slice(slash);
-    const host = ruleHost.includes(":") ? u.host : u.hostname;
-    if (host !== ruleHost && !host.endsWith(`.${ruleHost}`)) continue;
-    // "/live" covers /live and /live/..., not /lively.
-    const dir = rulePath.endsWith("/") ? rulePath : `${rulePath}/`;
-    if (rulePath && u.pathname !== rulePath && !u.pathname.startsWith(dir)) continue;
-    return rule;
-  }
-  return null;
+}
+
+// The first rule that covers this URL, or null.
+function matchingRule(url, rules) {
+  const u = parseUrl(url);
+  return (u && rules.find((rule) => ruleCovers(u, rule))) ?? null;
 }
 
 // The ignore list with dark mode turned on or off for one hostname. On just
@@ -125,4 +129,78 @@ function withSite(disabledSites, hostname, on) {
 async function setSite(hostname, on) {
   const { disabledSites } = await loadSettings();
   await saveSettings({ disabledSites: withSite(disabledSites, hostname, on) });
+}
+
+// Site fixes: CSS of the owner's own for sites that invert badly, applied
+// only while Darkmoder inverts the page. Each site's CSS is its own sync item
+// ("css:" + rule, a rule as for ignored sites), because sync storage allows
+// about 8 KB per item and 100 KB in all; "cssSites" lists the rules, so they
+// can be read without reading everything.
+const SITE_CSS_INDEX = "cssSites";
+const SITE_CSS_PREFIX = "css:";
+const SITE_CSS_MAX_BYTES = 8192; // storage.sync's limit per item
+
+// { rule: css }
+async function loadSiteCss() {
+  const { [SITE_CSS_INDEX]: rules = [] } = await browser.storage.sync.get(SITE_CSS_INDEX);
+  const items = await browser.storage.sync.get(rules.map((rule) => SITE_CSS_PREFIX + rule));
+  const out = {};
+  for (const rule of rules) {
+    const css = items[SITE_CSS_PREFIX + rule];
+    if (typeof css === "string") out[rule] = css;
+  }
+  return out;
+}
+
+// Saves a site's CSS, or deletes it when css is blank.
+async function saveSiteCss(rule, css) {
+  const { [SITE_CSS_INDEX]: rules = [] } = await browser.storage.sync.get(SITE_CSS_INDEX);
+  const others = rules.filter((r) => r !== rule);
+  if (!css.trim()) {
+    await browser.storage.sync.remove(SITE_CSS_PREFIX + rule);
+    await browser.storage.sync.set({ [SITE_CSS_INDEX]: others });
+    return;
+  }
+  await browser.storage.sync.set({ [SITE_CSS_PREFIX + rule]: css, [SITE_CSS_INDEX]: [...others, rule] });
+}
+
+// What a site's CSS takes against the per-item limit: the key and the value
+// as JSON, in UTF-8 bytes, as Firefox counts it.
+function siteCssBytes(rule, css) {
+  return new TextEncoder().encode(SITE_CSS_PREFIX + rule + JSON.stringify(css)).length;
+}
+
+// How broad a rule is, for ordering: fewer domain labels is broader, then no
+// port, then a shorter path.
+function ruleSpecificity(rule) {
+  const slash = rule.indexOf("/");
+  const host = slash < 0 ? rule : rule.slice(0, slash);
+  const path = slash < 0 ? "" : rule.slice(slash);
+  return [host.split(":")[0].split(".").length, host.includes(":") ? 1 : 0, path.length];
+}
+
+function compareRules(a, b) {
+  const [x, y] = [ruleSpecificity(a), ruleSpecificity(b)];
+  for (let i = 0; i < x.length; i++) if (x[i] !== y[i]) return x[i] - y[i];
+  return a < b ? -1 : a > b ? 1 : 0;
+}
+
+// The rules among siteCss that cover this URL, broadest first, so that a
+// narrower fix (example.com/live) comes later and wins over a broader one
+// (example.com) at equal importance.
+function siteCssRulesFor(url, siteCss) {
+  const u = parseUrl(url);
+  if (!u) return [];
+  return Object.keys(siteCss)
+    .filter((rule) => ruleCovers(u, rule))
+    .sort(compareRules);
+}
+
+// The stylesheet to inject for this URL: each matching fix nested in
+// html.darkmoder-on, so it only applies while the page is inverted ("&" is
+// <html> itself). "" when nothing matches.
+function siteCssFor(url, siteCss) {
+  return siteCssRulesFor(url, siteCss)
+    .map((rule) => `/* ${rule.replace(/\*\//g, "* /")} */\nhtml.darkmoder-on {\n${siteCss[rule]}\n}\n`)
+    .join("");
 }

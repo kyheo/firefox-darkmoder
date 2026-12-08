@@ -5,6 +5,7 @@ const note = document.getElementById("note");
 const brightness = document.getElementById("brightness");
 const brightnessValue = document.getElementById("brightnessValue");
 const accessButton = document.getElementById("access");
+const fixButton = document.getElementById("fix");
 brightness.min = IMAGE_BRIGHTNESS.min;
 brightness.max = IMAGE_BRIGHTNESS.max;
 
@@ -50,6 +51,13 @@ async function render() {
   }
 
   hostLabel.textContent = host;
+  // Site fixes for this page, in the settings page (see siteCssFor).
+  fixButton.hidden = false;
+  fixButton.title = `CSS of your own for ${host}, applied while Darkmoder inverts it`;
+  fixButton.onclick = () => {
+    browser.tabs.create({ url: `${browser.runtime.getURL("options/options.html")}#fix=${encodeURIComponent(tab.url)}` });
+    window.close();
+  };
   // Ticked unless the site is ignored: Darkmoder looks after it, inverting it
   // if it's light and leaving it alone if it's dark already.
   const rule = matchingRule(tab.url, s.disabledSites);

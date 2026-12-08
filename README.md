@@ -18,7 +18,11 @@ A personal Firefox extension that puts every website in dark mode while the syst
   one rule per line: a domain (`example.com`, which includes its subdomains), a domain with a path
   (`example.com/live`), or a host with a port (`homeassistant.local:8123`). Sites switched off from the popup are
   in the same list.
-- Settings and ignored sites are kept in Firefox's sync storage, so with Firefox Sync on (and add-ons ticked in
+- **Site fixes** (popup "Fix this site…", or the same settings page) hold CSS of your own for a site that inverts
+  badly, applied only while Darkmoder inverts it. The site is a rule as for ignored sites; every fix that covers the
+  page applies, the broadest first. Use `!important`: the fixes are a user stylesheet, so that beats the page's
+  styles and Darkmoder's. About 8 KB per site (Firefox's sync storage limit).
+- Settings, ignored sites and site fixes are kept in Firefox's sync storage, so with Firefox Sync on (and add-ons ticked in
   what it syncs) they follow you to your other machines.
 - `Alt+Shift+D`, and "Dark on <site>" in the page's right-click menu, do the same as that box for the current site.
 
@@ -31,9 +35,9 @@ src/
   content.js         decides per page whether to add that class
   detect.js          the pure checks content.js uses (dark page? dark block? background picture?)
   settings.js        storage helpers shared by every script
-  background.js      toolbar icon colour, keyboard shortcut
+  background.js      toolbar icon colour, keyboard shortcut, right-click menu, injects site fixes
   popup/             toolbar popup
-  options/           ignored-sites list
+  options/           settings page: ignored sites, site fixes
   icons/             icon.svg (on), icon-off.svg (off: toolbar default)
 tests/               unit tests for settings.js and detect.js (node --test)
 scripts/check        all checks; .githooks/pre-push runs it
@@ -52,7 +56,7 @@ A temporary add-on disappears when Firefox restarts.
 
 `scripts/check` runs everything and stops at the first failure:
 
-- tests: `node --test` (the ignore-rule matching in `settings.js`, the page checks in `detect.js`)
+- tests: `node --test` (the rule matching and site fixes in `settings.js`, the page checks in `detect.js`)
 - `web-ext lint --source-dir=src`: manifest, permissions and risky code (`innerHTML`, `eval`, remote scripts)
 - gitleaks: secrets in files and git history
 
