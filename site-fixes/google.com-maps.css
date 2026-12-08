@@ -1,0 +1,3 @@
+/* Site: google.com/maps */
+/* Dims the map (canvases, inverted back to real colours by Darkmoder) like pictures: follows the popup slider. */
+canvas { filter: brightness(var(--darkmoder-image-brightness, 0.65)) invert(1) hue-rotate(180deg) !important; }

@@ -39,6 +39,7 @@ src/
   popup/             toolbar popup
   options/           settings page: ignored sites, site fixes
   icons/             icon.svg (on), icon-off.svg (off: toolbar default)
+site-fixes/          backup of the site fixes in use, one file per site
 tests/               unit tests for settings.js and detect.js (node --test)
 scripts/check        all checks; .githooks/pre-push runs it
 scripts/publish      sign unlisted on AMO (see Install it permanently)

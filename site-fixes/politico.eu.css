@@ -1,0 +1,4 @@
+/* Site: politico.eu */
+/* Hides the cookie banner (Sourcepoint, in an iframe from cmp.politico.eu) and undoes its scroll lock. */
+[id^="sp_message_container"] { display: none !important; }
+&.sp-message-open body { overflow: auto !important; position: static !important; }
