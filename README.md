@@ -77,7 +77,7 @@ Release Firefox only installs signed extensions. Two options for a personal one:
   <https://addons.mozilla.org/developers/addon/api/key/> and export them as `WEB_EXT_API_KEY` and
   `WEB_EXT_API_SECRET` in your shell profile. Bump `version` in `manifest.json`, commit, then run
   `scripts/publish`: it runs `scripts/check`, then `web-ext sign --channel=unlisted`, and refuses to start with
-  uncommitted changes, missing keys or an already-signed version. The signed `.xpi` lands in
+  uncommitted changes (`.handoff/next.md` aside), missing keys or an already-signed version. The signed `.xpi` lands in
   `web-ext-artifacts/`; open it in Firefox to install. Unlisted means it isn't published anywhere. Then it tags
   the commit `v<version>` and pushes `main` and the tag to GitHub, so run it on `main`: it refuses other branches,
   and a `main` that is behind GitHub.
