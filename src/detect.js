@@ -159,6 +159,20 @@ function isBigBlock(width, height, viewportWidth) {
   return width >= Math.min(300, viewportWidth / 2) && height >= 24;
 }
 
+// Whether a block may be kept, given the computed position of each element
+// inside it (any iterable; read lazily, stopping at the first fixed one).
+// Keeping a block puts a filter on it, and a filter makes an element the
+// containing block for fixed descendants: a menu or dialog pinned to the
+// window inside a dark header would be pinned to the header instead, moved
+// or cut off. Such blocks are left to the inversion. (Sticky ones are fine:
+// they stick to their scrolling ancestor either way.)
+function canKeepBlock(descendantPositions) {
+  for (const position of descendantPositions) {
+    if (position === "fixed") return false;
+  }
+  return true;
+}
+
 // Whether an element shows a picture as its background: a url(), not just
 // gradients (those are colours, and invert with the page). Elements much
 // taller than the window are page wrappers with a texture behind all the
