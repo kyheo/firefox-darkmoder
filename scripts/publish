@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Signs the extension unlisted on AMO and leaves the signed .xpi in web-ext-artifacts/. Unlisted means it isn't
-# published anywhere; open the .xpi in Firefox to install it. Usage: scripts/publish
+# published anywhere; open the .xpi in Firefox to install it. Then tags the commit v<version> (not pushed).
+# Usage: scripts/publish
 # Needs the AMO API key and secret (https://addons.mozilla.org/developers/addon/api/key/) in WEB_EXT_API_KEY and
 # WEB_EXT_API_SECRET, which web-ext reads itself. Set them in your shell profile, never in this repo.
 set -euo pipefail
@@ -31,7 +32,18 @@ if compgen -G "web-ext-artifacts/*-$version.xpi" >/dev/null; then
     exit 1
 fi
 
+# The tag marks what was signed. One made by hand on this commit is fine.
+tag="v$version"
+if git rev-parse -q --verify "refs/tags/$tag" >/dev/null \
+    && [[ "$(git rev-parse "$tag^{commit}")" != "$(git rev-parse HEAD)" ]]; then
+    echo "Error: tag $tag already exists on another commit; bump version in src/manifest.json." >&2
+    exit 1
+fi
+
 scripts/check
 
 echo "== Signing $version (web-ext sign, unlisted)"
 npx --yes "$WEB_EXT" sign --channel=unlisted --source-dir=src
+
+git rev-parse -q --verify "refs/tags/$tag" >/dev/null || git tag -a "$tag" -m "Release $version"
+echo "Tagged $tag. Push it with: git push origin $tag"

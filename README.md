@@ -73,7 +73,8 @@ Release Firefox only installs signed extensions. Two options for a personal one:
   `WEB_EXT_API_SECRET` in your shell profile. Bump `version` in `manifest.json`, commit, then run
   `scripts/publish`: it runs `scripts/check`, then `web-ext sign --channel=unlisted`, and refuses to start with
   uncommitted changes, missing keys or an already-signed version. The signed `.xpi` lands in
-  `web-ext-artifacts/`; open it in Firefox to install. Unlisted means it isn't published anywhere.
+  `web-ext-artifacts/`; open it in Firefox to install. The signed commit gets a `v<version>` tag, which you push
+  yourself (`git push origin v<version>`). Unlisted means it isn't published anywhere.
 - **Firefox Developer Edition or Nightly**: set `xpinstall.signatures.required` to `false` in `about:config`, zip
   the contents of `src/` and install the zip from `about:addons` → gear → *Install Add-on From File*.
 
