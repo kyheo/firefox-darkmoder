@@ -14,14 +14,22 @@ async function render() {
   try {
     status = await browser.tabs.sendMessage(tab.id, { type: "darkmoder-status" });
   } catch {
-    // Firefox doesn't run extensions on about: pages or addons.mozilla.org.
+    // No content script in this tab: see below.
   }
 
   if (!host || !status) {
     hostLabel.textContent = "this page";
     siteBox.disabled = true;
     siteBox.checked = false;
-    note.textContent = "Firefox doesn't allow extensions on this page.";
+    // Firefox keeps extensions off about: pages, its own sites and the PDF
+    // viewer. On an ordinary web page the tab was most likely open before
+    // Darkmoder was installed or reloaded: Firefox only adds it to pages loaded
+    // after that.
+    const webPage = /^https?:$/.test(new URL(tab?.url ?? "about:blank").protocol);
+    const blocked = !webPage || host === "addons.mozilla.org" || tab.url.endsWith(".pdf");
+    note.textContent = blocked
+      ? "Firefox doesn't allow extensions on this page."
+      : "Darkmoder isn't running in this tab yet. Reload the page.";
     return;
   }
 
