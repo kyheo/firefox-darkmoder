@@ -19,7 +19,13 @@ saveButton.onclick = async () => {
     return;
   }
   const disabledSites = [...new Set(lines.map(normalizeRule))];
-  await browser.storage.local.set({ disabledSites });
+  try {
+    await saveSettings({ disabledSites });
+  } catch (e) {
+    // Sync storage holds about 8 KB per setting.
+    show(`Couldn't save: ${e.message}`, true);
+    return;
+  }
   rulesBox.value = disabledSites.join("\n");
   show("Saved.");
 };

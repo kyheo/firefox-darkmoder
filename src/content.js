@@ -255,7 +255,7 @@ new MutationObserver(queueFullCheck).observe(root, { attributes: true, attribute
 systemDark.addEventListener("change", checkPage);
 
 browser.storage.onChanged.addListener(async (_changes, area) => {
-  if (area !== "local") return;
+  if (area !== "sync" && area !== "local") return; // local: settings from before 0.6
   settings = await loadSettings();
   apply();
 });

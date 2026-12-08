@@ -9,7 +9,7 @@ const vm = require("node:vm");
 
 const sandbox = { URL };
 vm.runInNewContext(fs.readFileSync(path.join(__dirname, "../src/settings.js"), "utf8"), sandbox);
-const { normalizeRule, matchingRule, hostnameOf, withSite, imageBrightnessOf } = sandbox;
+const { normalizeRule, matchingRule, hostnameOf, withSite, imageBrightnessOf, settingsToSync } = sandbox;
 
 test("normalizeRule cleans up what people type or paste", () => {
   assert.equal(normalizeRule("  Example.com "), "example.com");
@@ -88,4 +88,14 @@ test("imageBrightnessOf keeps the setting usable", () => {
   assert.equal(imageBrightnessOf(0.1), 0.3);
   // Nothing stored, or something odd: the default.
   for (const value of [undefined, null, "0.5", NaN, Infinity]) assert.equal(imageBrightnessOf(value), 0.65, String(value));
+});
+
+test("settingsToSync merges ignored sites and lets synced values win", () => {
+  const json = (v) => JSON.parse(JSON.stringify(v));
+  const local = { enabled: false, disabledSites: ["a.com", "b.com"], imageBrightness: 0.5 };
+  // Nothing synced yet: everything moves as it is.
+  assert.deepEqual(json(settingsToSync(local, {})), local);
+  // Another machine got there first.
+  const synced = { disabledSites: ["b.com", "c.com"], imageBrightness: 0.8 };
+  assert.deepEqual(json(settingsToSync(local, synced)), { enabled: false, disabledSites: ["b.com", "c.com", "a.com"] });
 });
