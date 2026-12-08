@@ -3,6 +3,6 @@
   "private": true,
   "description": "Dev tools only: the extension in src/ has no dependencies. scripts/check, scripts/publish and CI run web-ext through npx at this version, so Dependabot can keep it up to date.",
   "devDependencies": {
-    "web-ext": "10.8.0"
+    "web-ext": "10.9.0"
   }
 }
