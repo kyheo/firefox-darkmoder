@@ -31,6 +31,7 @@ async function render() {
   // The checkbox only adds and removes this exact hostname; a broader rule is
   // changed in the options page.
   const broaderRule = rule && rule !== host;
+  const forced = s.forcedSites.includes(host);
   siteBox.disabled = !s.enabled || !status.systemDark || broaderRule;
   if (!status.systemDark) {
     note.textContent = "The system is in light mode, so pages are left alone.";
@@ -38,11 +39,13 @@ async function render() {
     note.textContent = `Ignored by the rule "${rule}". Change it under Ignored sites.`;
   } else if (status.pageIsDark && !status.active && !rule) {
     note.textContent = "This site is already dark, so it's left alone. Tick the box to invert it anyway.";
+  } else if (status.pageIsDark && status.active && forced) {
+    note.textContent = "This site is already dark. It's inverted because you ticked the box: untick it to leave the site alone.";
   } else {
     note.textContent = "";
   }
   siteBox.onchange = async () => {
-    await setSite(host, siteBox.checked, { force: siteBox.checked && status.pageIsDark });
+    await setSite(host, nextSiteMode({ active: status.active, pageIsDark: status.pageIsDark, forced }));
     render();
   };
 }
