@@ -10,7 +10,7 @@ const vm = require("node:vm");
 
 const sandbox = {};
 vm.runInNewContext(fs.readFileSync(path.join(__dirname, "../src/detect.js"), "utf8"), sandbox);
-const { luminanceOf, isDarkBackgroundColor, pageLooksDark, isBigBlock, isBackgroundPicture, shouldInvert } = sandbox;
+const { luminanceOf, isDarkBackgroundColor, pageLooksDark, isBigBlock, canKeepBlock, isBackgroundPicture, shouldInvert } = sandbox;
 
 const WHITE = "rgb(255, 255, 255)";
 const BLACK = "rgb(0, 0, 0)";
@@ -129,6 +129,24 @@ test("isBigBlock wants 300px of width (half a narrow window) and 24px of height"
   // On a 400px-wide window, 200px is enough.
   assert.equal(isBigBlock(200, 50, 400), true);
   assert.equal(isBigBlock(199, 50, 400), false);
+});
+
+test("canKeepBlock refuses blocks with something fixed inside", () => {
+  assert.equal(canKeepBlock([]), true);
+  assert.equal(canKeepBlock(["static", "relative", "absolute", "sticky"]), true);
+  assert.equal(canKeepBlock(["static", "fixed", "static"]), false);
+});
+
+test("canKeepBlock stops reading at the first fixed element", () => {
+  const read = [];
+  function* positions() {
+    for (const p of ["static", "fixed", "static", "static"]) {
+      read.push(p);
+      yield p;
+    }
+  }
+  assert.equal(canKeepBlock(positions()), false);
+  assert.equal(read.length, 2);
 });
 
 test("isBackgroundPicture takes url() images, not gradients", () => {

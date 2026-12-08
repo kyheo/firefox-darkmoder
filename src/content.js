@@ -32,6 +32,16 @@ const KEEP = "data-darkmoder-keep";
 // elements whose image comes from a stylesheet are marked here.
 const BG = "data-darkmoder-bg";
 
+// The computed position of every element inside el, read as canKeepBlock asks
+// for them. Only dark blocks big enough to keep get here, so this is rare.
+// Hidden menus count too: display: none doesn't change the computed position.
+// When something is added inside a kept block later, its ancestors are looked
+// at again (see markChanged), the block included, so a menu added on click is
+// caught then.
+function* positionsInside(el) {
+  for (const child of el.querySelectorAll("*")) yield getComputedStyle(child).position;
+}
+
 // Works out the marks for els, in document order, into out (element ->
 // { keep, bg }). keptAbove is a kept block that contains them all, if any.
 // Only the outermost dark blocks are kept: a block's descendants come right
@@ -43,7 +53,7 @@ function decideMarks(els, keptAbove, out) {
     let keep = false;
     if (!lastKeep?.contains(el) && isDarkBackgroundColor(style.backgroundColor)) {
       const rect = el.getBoundingClientRect();
-      keep = isBigBlock(rect.width, rect.height, window.innerWidth);
+      keep = isBigBlock(rect.width, rect.height, window.innerWidth) && canKeepBlock(positionsInside(el));
       if (keep) lastKeep = el;
     }
     // A kept block is inverted back already: its background needs nothing

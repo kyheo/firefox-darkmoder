@@ -85,5 +85,6 @@ Release Firefox only installs signed extensions. Two options for a personal one:
   background picture on an element taller than one and a half windows, which is taken for a page texture) may show
   inverted pictures. Turn the site off from the popup if it looks wrong.
 - A filter makes an element the containing block for its positioned children. That's why `<picture>` is never
-  filtered (it broke images on La Nación and Infobae), but kept dark blocks are, so a `position: fixed` menu
-  inside a dark header could end up misplaced.
+  filtered (it broke images on La Nación and Infobae). Kept dark blocks are filtered too, so a dark block with
+  something `position: fixed` inside (a menu or dialog pinned to the window) isn't kept: it inverts with the page
+  instead. An absolutely positioned child placed against something outside a kept block can still move.
