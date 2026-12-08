@@ -58,12 +58,27 @@ function matchingRule(url, rules) {
   return null;
 }
 
-// Turn dark mode on or off for one site, keeping the two lists consistent.
-// "On" on a site that is already dark means "force it".
-async function setSite(hostname, on, { force = false } = {}) {
-  const s = await loadSettings();
+// What a site can be set to: "off" (on the ignore list), "auto" (no rule of
+// its own: inverted unless it looks dark already) or "forced" (inverted even
+// though it looks dark already).
+
+// What flipping the switch for the current site means, given what the page
+// decided: turning it on forces it if the page is dark already; turning off a
+// forced dark page just stops forcing it, as it's left alone without a rule.
+function nextSiteMode({ active, pageIsDark, forced }) {
+  if (!active) return pageIsDark ? "forced" : "auto";
+  return forced && pageIsDark ? "auto" : "off";
+}
+
+// The two lists with hostname set to mode, keeping them consistent.
+function siteLists({ disabledSites, forcedSites }, hostname, mode) {
   const without = (list) => list.filter((h) => h !== hostname);
-  const disabledSites = on ? without(s.disabledSites) : [...without(s.disabledSites), hostname];
-  const forcedSites = on && force ? [...without(s.forcedSites), hostname] : without(s.forcedSites);
-  await browser.storage.local.set({ disabledSites, forcedSites });
+  return {
+    disabledSites: mode === "off" ? [...without(disabledSites), hostname] : without(disabledSites),
+    forcedSites: mode === "forced" ? [...without(forcedSites), hostname] : without(forcedSites),
+  };
+}
+
+async function setSite(hostname, mode) {
+  await browser.storage.local.set(siteLists(await loadSettings(), hostname, mode));
 }

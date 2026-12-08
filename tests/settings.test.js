@@ -9,7 +9,7 @@ const vm = require("node:vm");
 
 const sandbox = { URL };
 vm.runInNewContext(fs.readFileSync(path.join(__dirname, "../src/settings.js"), "utf8"), sandbox);
-const { normalizeRule, matchingRule, hostnameOf } = sandbox;
+const { normalizeRule, matchingRule, hostnameOf, nextSiteMode, siteLists } = sandbox;
 
 test("normalizeRule cleans up what people type or paste", () => {
   assert.equal(normalizeRule("  Example.com "), "example.com");
@@ -68,4 +68,28 @@ test("hostnameOf", () => {
   assert.equal(hostnameOf("https://www.example.com:8080/x"), "www.example.com");
   assert.equal(hostnameOf("about:blank"), "");
   assert.equal(hostnameOf("garbage"), "");
+});
+
+test("flipping a site on forces it only when the page is dark already", () => {
+  assert.equal(nextSiteMode({ active: false, pageIsDark: false, forced: false }), "auto");
+  assert.equal(nextSiteMode({ active: false, pageIsDark: true, forced: false }), "forced");
+});
+
+test("flipping off a forced dark site stops forcing it instead of ignoring it", () => {
+  assert.equal(nextSiteMode({ active: true, pageIsDark: true, forced: true }), "auto");
+  // Forced while dark, light now (its own theme changed): forcing does nothing, so ignore it.
+  assert.equal(nextSiteMode({ active: true, pageIsDark: false, forced: true }), "off");
+  assert.equal(nextSiteMode({ active: true, pageIsDark: false, forced: false }), "off");
+});
+
+test("siteLists keeps a site in at most one list", () => {
+  // vm objects have another Array prototype: compare through JSON.
+  const lists = (s, mode) => JSON.parse(JSON.stringify(siteLists(s, "a.com", mode)));
+  const s = { disabledSites: ["b.com", "a.com"], forcedSites: ["c.com"] };
+  assert.deepEqual(lists(s, "off"), { disabledSites: ["b.com", "a.com"], forcedSites: ["c.com"] });
+  assert.deepEqual(lists(s, "forced"), { disabledSites: ["b.com"], forcedSites: ["c.com", "a.com"] });
+  assert.deepEqual(lists(s, "auto"), { disabledSites: ["b.com"], forcedSites: ["c.com"] });
+  const forced = { disabledSites: [], forcedSites: ["a.com"] };
+  assert.deepEqual(lists(forced, "auto"), { disabledSites: [], forcedSites: [] });
+  assert.deepEqual(lists(forced, "off"), { disabledSites: ["a.com"], forcedSites: [] });
 });
