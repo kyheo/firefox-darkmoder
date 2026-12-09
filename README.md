@@ -93,7 +93,7 @@ tests/               unit tests for settings.js and detect.js (node --test)
   firefox/           checks in a real Firefox (node tests/firefox/run.js)
 scripts/check        all checks; .githooks/pre-push runs it
 scripts/publish      release on AMO (see Releasing)
-amo/                 AMO listing: metadata.json (details sent with each version), icon, screenshots
+amo/                 the AMO listing: details, icon, screenshots (see amo/README.md)
 ```
 
 How it works inside (the inversion, page detection, site fix injection, messages and storage) is in

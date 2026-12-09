@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>The Valley Courier</title>
+    <style>
+      body { margin: 0; font: 17px/1.6 Georgia, serif; color: #222; background: #fff; }
+      header { background: #111; color: #fff; padding: 18px 48px; display: flex; align-items: baseline; gap: 40px; }
+      header h1 { margin: 0; font: bold 28px/1 Georgia, serif; letter-spacing: 0.5px; }
+      header nav a { color: #ddd; font: 15px/1 system-ui, sans-serif; margin-right: 22px; text-decoration: none; }
+      main { display: grid; grid-template-columns: 1fr 300px; gap: 48px; padding: 32px 48px; }
+      .kicker { color: #b3261e; font: bold 13px/1 system-ui, sans-serif; text-transform: uppercase; letter-spacing: 1px; }
+      article h2 { font-size: 36px; line-height: 1.15; margin: 10px 0 8px; }
+      .byline { color: #666; font: 14px/1.4 system-ui, sans-serif; margin-bottom: 18px; }
+      article img { width: 100%; display: block; border-radius: 4px; }
+      figcaption { color: #666; font: 13px/1.4 system-ui, sans-serif; margin: 6px 0 16px; }
+      aside { border-left: 1px solid #e2e2e2; padding-left: 28px; font-family: system-ui, sans-serif; }
+      aside h3 { font-size: 14px; text-transform: uppercase; letter-spacing: 1px; color: #555; margin-top: 0; }
+      aside li { margin-bottom: 14px; font-size: 15px; line-height: 1.35; }
+      aside a { color: #1a4f9c; text-decoration: none; }
+      .note { background: #f3f1ea; padding: 14px 16px; border-radius: 6px; font-size: 14px; margin-top: 24px; }
+    </style>
+  </head>
+  <body>
+    <header>
+      <h1>The Valley Courier</h1>
+      <nav><a href="#">News</a><a href="#">Outdoors</a><a href="#">Food</a><a href="#">Weather</a></nav>
+    </header>
+    <main>
+      <article>
+        <div class="kicker">Outdoors</div>
+        <h2>Evening light returns to the ridge trail after a long, grey spring</h2>
+        <div class="byline">By the Courier staff · 6 min read</div>
+        <figure style="margin: 0">
+          <img src="photo.svg" alt="Sunset over green hills and a lake" />
+          <figcaption>The view from the upper ridge at about eight in the evening.</figcaption>
+        </figure>
+        <p>
+          After weeks of low cloud, walkers on the ridge trail finally saw the sun set over the lake this week.
+          The path reopened in March once the footbridge was repaired, and the trail club expects the busiest
+          summer in years.
+        </p>
+        <p>
+          The full loop takes about three hours. The club suggests starting from the lower car park and keeping
+          the steeper section for the way up, while the light is still good.
+        </p>
+      </article>
+      <aside>
+        <h3>Most read</h3>
+        <ol>
+          <li><a href="#">Market square stalls move indoors for the winter</a></li>
+          <li><a href="#">Five bakeries worth the early start</a></li>
+          <li><a href="#">River levels back to normal after the storm</a></li>
+          <li><a href="#">Library extends its evening hours</a></li>
+        </ol>
+        <div class="note">Sign up for the weekend newsletter: the best walks and markets, every Friday.</div>
+      </aside>
+    </main>
+  </body>
+</html>
