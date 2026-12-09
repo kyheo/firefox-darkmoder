@@ -16,7 +16,7 @@ fi
 
 echo '== In Firefox (tests/firefox)'
 if command -v node >/dev/null 2>&1; then
-    # Skips itself with a note when it finds no Firefox. CI doesn't run it.
+    # Skips itself with a note when it finds no Firefox. CI runs it on main only.
     node tests/firefox/run.js
 else
     echo 'node not installed (brew install node): skipped'
