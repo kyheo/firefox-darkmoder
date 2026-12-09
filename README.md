@@ -92,7 +92,8 @@ docs/                how it works, and how to write site fixes
 tests/               unit tests for settings.js and detect.js (node --test)
   firefox/           checks in a real Firefox (node tests/firefox/run.js)
 scripts/check        all checks; .githooks/pre-push runs it
-scripts/publish      sign on AMO (see Releasing)
+scripts/publish      release on AMO (see Releasing)
+amo/                 AMO listing: metadata.json (details sent with each version), icon, screenshots
 ```
 
 How it works inside (the inversion, page detection, site fix injection, messages and storage) is in
@@ -131,19 +132,28 @@ Run the checks before every push with `git config core.hooksPath .githooks` (onc
 
 ## Releasing
 
-Release Firefox only installs signed extensions. Two ways to get one:
+Versions go out through AMO, which signs them (release Firefox only installs signed extensions). Create API keys
+at <https://addons.mozilla.org/developers/addon/api/key/> and export them as `WEB_EXT_API_KEY` and
+`WEB_EXT_API_SECRET` in your shell profile. Then, on `main`, run `scripts/publish <version>` (e.g.
+`scripts/publish 0.9.0`). It sets that version in `manifest.json`, runs `scripts/check`, commits the change
+("Bump version to …"), submits it with `web-ext sign`, tags the commit `v<version>` and pushes `main` and the tag
+to GitHub.
 
-- **Sign it unlisted on AMO** (keeps your normal Firefox): create API keys at
-  <https://addons.mozilla.org/developers/addon/api/key/> and export them as `WEB_EXT_API_KEY` and
-  `WEB_EXT_API_SECRET` in your shell profile. Then, on `main`, run `scripts/publish <version>` (e.g.
-  `scripts/publish 0.7.0`). It sets that version in `manifest.json`, runs `scripts/check`, commits the change
-  ("Bump version to …"), signs with `web-ext sign --channel=unlisted`, tags the commit `v<version>` and pushes
-  `main` and the tag to GitHub. The signed `.xpi` lands in `web-ext-artifacts/`; open it in Firefox to install.
-  Unlisted means it isn't published anywhere. It refuses to start with uncommitted changes, missing keys, a version that isn't higher than the current one or is already signed, another branch,
-  or a `main` that is behind GitHub. If signing or the push fails, run it again with the same version: the
-  manifest has it already, so it skips the bump.
-- **Firefox Developer Edition or Nightly**: set `xpinstall.signatures.required` to `false` in `about:config`, zip
-  the contents of `src/` and install the zip from `about:addons` → gear → *Install Add-on From File*.
+- **Listed** (the default): a new version of the public listing. AMO reviews it before offering it to every
+  install, so the script doesn't wait and gets no `.xpi` back; follow the review in the Developer Hub. The
+  listing's details (summary, description, category, licence) are in `amo/metadata.json`, sent with every
+  version.
+- **`--unlisted`**: signed but not published anywhere, to try a build on your own Firefox before listing it. The
+  signed `.xpi` lands in `web-ext-artifacts/`; open it in Firefox to install it. Listed and unlisted versions
+  share one series of version numbers.
+
+It refuses to start with uncommitted changes, missing keys, a version that isn't higher than the current one or
+is already signed, another branch, or a `main` that is behind GitHub. If submitting or the push fails, run it
+again with the same version: the manifest has it already, so it skips the bump.
+
+Without AMO, on Firefox Developer Edition or Nightly: set `xpinstall.signatures.required` to `false` in
+`about:config`, zip the contents of `src/` and install the zip from `about:addons` → gear → *Install Add-on From
+File*.
 
 ## Licence
 

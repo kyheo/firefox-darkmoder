@@ -1,0 +1,12 @@
+{
+  "slug": "darkmoder",
+  "categories": { "firefox": ["appearance"] },
+  "summary": {
+    "en-US": "Dark mode for every site while your system is dark: inverts light pages, keeps their pictures in real colour, and leaves already-dark sites alone."
+  },
+  "description": {
+    "en-US": "Darkmoder follows your system theme. While it's dark, every light page turns dark as it loads; in light mode every page is left alone, and open pages switch as soon as the theme does.\n\n- Light pages are inverted, with photos, video and other pictures turned back so they keep their real colours, and dimmed so they don't glare (adjustable; hover a picture to see it at full brightness).\n- Pages that are already dark, including sites that follow your system's dark mode, are detected from the colours they actually show and left as they are.\n- Big dark blocks on a light page, such as a black header, stay dark instead of turning white.\n- From the toolbar button: turn it off everywhere or for the current site, or write a site fix (your own CSS) for a site that inverts badly. Alt+Shift+D and the page's right-click menu switch the current site too.\n- Settings, ignored sites and site fixes are kept in Firefox's sync storage, so they follow you to your other computers with Firefox Sync.\n\nDarkmoder collects nothing and makes no network requests. It needs access to all websites to read each page's colours and darken it as it loads.\n\nOpen source (MPL-2.0): https://github.com/kyheo/firefox-darkmoder"
+  },
+  "homepage": { "en-US": "https://github.com/kyheo/firefox-darkmoder" },
+  "version": { "license": "MPL-2.0" }
+}

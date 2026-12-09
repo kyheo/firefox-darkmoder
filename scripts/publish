@@ -1,8 +1,11 @@
 #!/usr/bin/env bash
-# Releases a new version: sets it in src/manifest.json and commits that, signs the extension unlisted on AMO
-# (the signed .xpi lands in web-ext-artifacts/; unlisted means it isn't published anywhere, open the .xpi in
-# Firefox to install it), then tags the commit v<version> and pushes main and the tag to origin. Run it on main.
-# Usage: scripts/publish <version>, e.g. scripts/publish 0.7.0
+# Releases a new version: sets it in src/manifest.json and commits that, submits the extension to AMO, then tags
+# the commit v<version> and pushes main and the tag to origin. Run it on main.
+# Usage: scripts/publish [--unlisted] <version>, e.g. scripts/publish 0.9.0
+# Listed (the default): a new version of the public listing, with amo/metadata.json for the listing's details. AMO
+# reviews it and then offers it to every install; it doesn't wait for that, and no .xpi comes back.
+# --unlisted: signed but not published anywhere, for trying a build first. The signed .xpi lands in
+# web-ext-artifacts/; open it in Firefox to install it. AMO version numbers are shared by both channels.
 # Given the version already in the manifest, it skips the bump: that retries a release whose signing or push
 # failed, or publishes a version set by hand.
 # Needs the AMO API key and secret (https://addons.mozilla.org/developers/addon/api/key/) in WEB_EXT_API_KEY and
@@ -10,10 +13,16 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
+args="$*"
+channel=listed
+if [[ "${1:-}" == --unlisted ]]; then
+    channel=unlisted
+    shift
+fi
 version="${1:-}"
 # What Firefox accepts as a version: up to four numbers.
 if [[ $# -ne 1 || ! "$version" =~ ^[0-9]+(\.[0-9]+){0,3}$ ]]; then
-    echo 'Usage: scripts/publish <version>, e.g. scripts/publish 0.7.0' >&2
+    echo 'Usage: scripts/publish [--unlisted] <version>, e.g. scripts/publish 0.9.0' >&2
     exit 1
 fi
 
@@ -94,9 +103,14 @@ if [[ "$version" != "$current" ]]; then
     echo "== Committed: Bump version to $version"
 fi
 
-echo "== Signing $version (web-ext sign, unlisted)"
-if ! npx --yes "$WEB_EXT" sign --channel=unlisted --source-dir=src; then
-    echo "Signing failed. The version commit stays; retry with: scripts/publish $version" >&2
+echo "== Submitting $version to AMO (web-ext sign, $channel)"
+sign=(sign --channel="$channel" --source-dir=src)
+if [[ "$channel" == listed ]]; then
+    # The listing's details, and don't wait for the review.
+    sign+=(--amo-metadata=amo/metadata.json --approval-timeout=0)
+fi
+if ! npx --yes "$WEB_EXT" "${sign[@]}"; then
+    echo "Submitting failed. The version commit stays; retry with: scripts/publish $args" >&2
     exit 1
 fi
 
@@ -105,6 +119,10 @@ git rev-parse -q --verify "refs/tags/$tag" >/dev/null || git tag -a "$tag" -m "R
 # Both or neither (--atomic). scripts/check has just run on this commit, so the pre-push hook would only repeat it.
 echo "== Pushing main and $tag to origin"
 if ! git push --atomic --no-verify origin main "$tag"; then
-    echo "Signed and tagged, but the push failed. Retry with: git push --atomic origin main $tag" >&2
+    echo "Submitted and tagged, but the push failed. Retry with: git push --atomic origin main $tag" >&2
     exit 1
+fi
+if [[ "$channel" == listed ]]; then
+    echo "== Submitted. AMO reviews $version before offering it; follow it at"
+    echo "   https://addons.mozilla.org/developers/addon/darkmoder/versions"
 fi
