@@ -54,6 +54,7 @@ asks Firefox for, and why:
 Report a site that looks wrong, or anything else, on
 [GitHub issues](https://github.com/kyheo/firefox-darkmoder/issues). For a site, say its address and whether the
 system was in dark mode; a [site fix](docs/site-fixes.md) you wrote for it is welcome too.
+Security problems go through private reporting instead: see [SECURITY.md](SECURITY.md).
 
 ## Limits
 
