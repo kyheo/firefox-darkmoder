@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Darkmoder",
-  "version": "0.7.0",
+  "version": "0.8.0",
   "description": "Personal dark mode for every site: inverts light pages, leaves already-dark ones alone.",
   "browser_specific_settings": {
     "gecko": {
