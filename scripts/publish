@@ -29,9 +29,8 @@ if (( ${#missing[@]} )); then
     exit 1
 fi
 
-# Sign exactly what's committed, so every signed version can be found in git. The handoff doc is the one exception:
-# it's notes between work sessions, often left uncommitted, and not part of the extension.
-changes=$(git status --porcelain -- . ':(exclude).handoff/next.md')
+# Sign exactly what's committed, so every signed version can be found in git.
+changes=$(git status --porcelain)
 if [[ -n "$changes" ]]; then
     echo 'Error: uncommitted changes; commit or stash them first:' >&2
     echo "$changes" >&2
@@ -91,7 +90,6 @@ if ! scripts/check; then
 fi
 
 if [[ "$version" != "$current" ]]; then
-    # Only the manifest, whatever else is staged (the handoff doc may be).
     git commit -q -m "Bump version to $version" -- src/manifest.json
     echo "== Committed: Bump version to $version"
 fi

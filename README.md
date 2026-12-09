@@ -95,8 +95,7 @@ Release Firefox only installs signed extensions. Two options for a personal one:
   `scripts/publish 0.7.0`). It sets that version in `manifest.json`, runs `scripts/check`, commits the change
   ("Bump version to …"), signs with `web-ext sign --channel=unlisted`, tags the commit `v<version>` and pushes
   `main` and the tag to GitHub. The signed `.xpi` lands in `web-ext-artifacts/`; open it in Firefox to install.
-  Unlisted means it isn't published anywhere. It refuses to start with uncommitted changes (`.handoff/next.md`
-  aside), missing keys, a version that isn't higher than the current one or is already signed, another branch,
+  Unlisted means it isn't published anywhere. It refuses to start with uncommitted changes, missing keys, a version that isn't higher than the current one or is already signed, another branch,
   or a `main` that is behind GitHub. If signing or the push fails, run it again with the same version: the
   manifest has it already, so it skips the bump.
 - **Firefox Developer Edition or Nightly**: set `xpinstall.signatures.required` to `false` in `about:config`, zip

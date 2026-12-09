@@ -21,3 +21,4 @@ listing, no build step, no dependencies. See `README.md` for layout and how to l
   it). Add a check there for behaviour that needs the browser, and run it rather than handing over manual steps.
   By hand: load `src/manifest.json` as a temporary add-on in `about:debugging`. `scripts/check` also runs
   `web-ext lint`.
+- The handoff doc (`.handoff/next.md`) stays on this machine: `.handoff/` is gitignored.
