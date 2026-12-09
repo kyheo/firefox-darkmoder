@@ -71,6 +71,11 @@ textarea {
 }
 #fixSize.error,
 #fixStatus.error,
+#fixTransferStatus.error,
 #status.error {
   color: #ff8a80;
+}
+#fixTransferStatus {
+  color: inherit;
+  white-space: pre-line;
 }

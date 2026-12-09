@@ -22,6 +22,9 @@ A personal Firefox extension that puts every website in dark mode while the syst
   badly, applied only while Darkmoder inverts it. The site is a rule as for ignored sites; every fix that covers the
   page applies, the broadest first. Use `!important`: the fixes are a user stylesheet, so that beats the page's
   styles and Darkmoder's. About 8 KB per site (Firefox's sync storage limit).
+  **Export…** saves every fix to one file and **Import…** reads such files back (several at once): it adds their
+  fixes, asks before replacing ones you have, and leaves the others alone. In the file each fix starts with a line
+  `/* Site: <rule> */`, as in `site-fixes/`.
 - Settings, ignored sites and site fixes are kept in Firefox's sync storage, so with Firefox Sync on (and add-ons ticked in
   what it syncs) they follow you to your other machines.
 - `Alt+Shift+D`, and "Dark on <site>" in the page's right-click menu, do the same as that box for the current site.

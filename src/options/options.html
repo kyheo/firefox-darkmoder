@@ -47,6 +47,18 @@
       <span id="fixSize"></span>
       <span id="fixStatus" role="status"></span>
     </div>
+    <p>
+      Export saves every fix to one file, to keep as a backup or to move them to another Firefox profile. Import
+      reads such files (pick several at once if you like): it adds their fixes, asks before replacing ones you have,
+      and leaves the others alone. In the file each fix starts with a line <code>/* Site: example.com */</code>, so
+      don't put such a line in a fix's CSS.
+    </p>
+    <div class="actions">
+      <button id="fixExport">Export…</button>
+      <button id="fixImport">Import…</button>
+      <input id="fixFiles" type="file" accept=".css,.txt,text/css,text/plain" multiple hidden />
+    </div>
+    <p id="fixTransferStatus" role="status"></p>
     <script src="../settings.js"></script>
     <script src="options.js"></script>
   </body>

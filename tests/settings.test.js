@@ -19,7 +19,13 @@ const {
   siteCssRulesFor,
   siteCssFor,
   siteCssBytes,
+  siteCssToText,
+  siteCssFromText,
+  siteCssImportPlan,
 } = sandbox;
+
+// Objects from the vm sandbox have other prototypes: compare plain copies.
+const plain = (x) => JSON.parse(JSON.stringify(x));
 
 test("normalizeRule cleans up what people type or paste", () => {
   assert.equal(normalizeRule("  Example.com "), "example.com");
@@ -159,4 +165,78 @@ test("siteCssBytes counts the key and the value as JSON, in UTF-8", () => {
   assert.equal(siteCssBytes("a.com", "x"), "css:a.com".length + '"x"'.length);
   assert.equal(siteCssBytes("a.com", "é"), "css:a.com".length + 4); // "é" is 2 bytes, plus quotes
   assert.equal(siteCssBytes("a.com", 'a"b'), "css:a.com".length + '"a\\"b"'.length);
+});
+
+test("exported site fixes import back as they were", () => {
+  const fixes = {
+    "example.com/live": "a { color: red !important; }",
+    "example.com": "/* note */\n.logo { filter: none !important; }\n",
+    "other.org:8080": "& body { overflow: auto !important; }",
+  };
+  const text = siteCssToText(fixes);
+  // Broadest first, each under its header.
+  assert.ok(text.indexOf("/* Site: example.com */") < text.indexOf("/* Site: example.com/live */"), text);
+  assert.deepEqual(plain(siteCssFromText(text)), {
+    fixes: { ...fixes, "example.com": "/* note */\n.logo { filter: none !important; }" },
+    skipped: [],
+  });
+});
+
+test("the files in site-fixes/ import as they are", () => {
+  const dir = path.join(__dirname, "../site-fixes");
+  for (const file of fs.readdirSync(dir).filter((f) => f.endsWith(".css"))) {
+    const text = fs.readFileSync(path.join(dir, file), "utf8");
+    const { fixes, skipped } = plain(siteCssFromText(text));
+    assert.deepEqual(skipped, [], file);
+    const rules = Object.keys(fixes);
+    assert.equal(rules.length, 1, file);
+    assert.equal(fixes[rules[0]], text.split("\n").slice(1).join("\n").trim(), file);
+  }
+});
+
+test("importing reads headers loosely and ignores text before the first", () => {
+  const text = "intro, not CSS\r\n  /*site:   https://Example.com/  */  \r\nx {}\r\n/* Site: a.com/a*/b */\ny {}";
+  assert.deepEqual(plain(siteCssFromText(text)), { fixes: { "example.com": "x {}", "a.com/a*/b": "y {}" }, skipped: [] });
+});
+
+test("importing skips bad rules, empty and oversized fixes, and reports duplicates", () => {
+  const big = "x".repeat(8200);
+  const text = [
+    "/* Site: not a domain! */",
+    "x {}",
+    "/* Site: empty.com */",
+    "   ",
+    "/* Site: big.com */",
+    big,
+    "/* Site: twice.com */",
+    "first {}",
+    "/* Site: twice.com */",
+    "second {}",
+  ].join("\n");
+  assert.deepEqual(plain(siteCssFromText(text)), {
+    fixes: { "twice.com": "second {}" },
+    skipped: [
+      { rule: "not a domain!", reason: "not a domain or domain/path" },
+      { rule: "empty.com", reason: "no CSS" },
+      { rule: "big.com", reason: "over 8 KB" },
+      { rule: "twice.com", reason: "appears again later, which is used" },
+    ],
+  });
+});
+
+test("an import plan adds, replaces, keeps the same, and leaves other fixes alone", () => {
+  const current = { "same.com": "s {}\n", "changed.com": "old {}", "kept.com": "k {}" };
+  const files = [
+    { name: "one.css", text: "/* Site: same.com */\ns {}\n/* Site: changed.com */\nnew {}\n/* Site: both.com */\n1 {}" },
+    { name: "two.css", text: "/* Site: new.com */\nn {}\n/* Site: both.com */\n2 {}\n/* Site: bad! */\nb {}" },
+  ];
+  assert.deepEqual(plain(siteCssImportPlan(current, files)), {
+    add: { "both.com": "2 {}", "new.com": "n {}" },
+    replace: { "changed.com": "new {}" },
+    unchanged: ["same.com"],
+    skipped: [
+      { file: "two.css", rule: "bad!", reason: "not a domain or domain/path" },
+      { file: "one.css", rule: "both.com", reason: "also in two.css, which is used" },
+    ],
+  });
 });

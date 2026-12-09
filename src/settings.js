@@ -204,3 +204,85 @@ function siteCssFor(url, siteCss) {
     .map((rule) => `/* ${rule.replace(/\*\//g, "* /")} */\nhtml.darkmoder-on {\n${siteCss[rule]}\n}\n`)
     .join("");
 }
+
+// Export and import of site fixes, as one plain text file of sections: a line
+// "/* Site: <rule> */", then that fix's CSS up to the next such line. Text
+// before the first one is ignored. The files in the repository's site-fixes/
+// folder are in this form too. A rule with "*/" in its path stays as it is:
+// the header is read up to the last "*/" on its line.
+const SITE_CSS_HEADER = /^\s*\/\*\s*site:\s*(.*?)\s*\*\/\s*$/i;
+
+function siteCssToText(siteCss) {
+  const sections = Object.keys(siteCss)
+    .sort(compareRules)
+    .map((rule) => `/* Site: ${rule} */\n${siteCss[rule].trim()}\n`);
+  return ["/* Darkmoder site fixes: import them in Darkmoder's settings, Site fixes, Import. */\n", ...sections].join(
+    "\n",
+  );
+}
+
+// { fixes: { rule: css }, skipped: [{ rule, reason }] }. Rules come back in
+// their stored form; a rule that appears twice keeps its last CSS.
+function siteCssFromText(text) {
+  const sections = [];
+  for (const line of text.split(/\r?\n/)) {
+    const header = SITE_CSS_HEADER.exec(line);
+    if (header) sections.push({ rule: header[1], lines: [] });
+    else sections.at(-1)?.lines.push(line);
+  }
+  const fixes = {};
+  const skipped = [];
+  for (const { rule: text, lines } of sections) {
+    const rule = normalizeRule(text);
+    const css = lines.join("\n").trim();
+    if (!rule) skipped.push({ rule: text, reason: "not a domain or domain/path" });
+    else if (!css) skipped.push({ rule, reason: "no CSS" });
+    else if (siteCssBytes(rule, css) > SITE_CSS_MAX_BYTES) {
+      skipped.push({ rule, reason: `over ${SITE_CSS_MAX_BYTES / 1024} KB` });
+    } else {
+      if (rule in fixes) skipped.push({ rule, reason: "appears again later, which is used" });
+      fixes[rule] = css;
+    }
+  }
+  return { fixes, skipped };
+}
+
+// What importing these files would do to the fixes there are now: { add,
+// replace } ({ rule: css }, to be saved), unchanged (rules already the same),
+// skipped ([{ file, rule, reason }]). files: [{ name, text }]; a rule in more
+// than one file keeps the last file's CSS. Fixes not in the files stay.
+function siteCssImportPlan(current, files) {
+  const incoming = {};
+  const skipped = [];
+  for (const { name, text } of files) {
+    const parsed = siteCssFromText(text);
+    for (const s of parsed.skipped) skipped.push({ file: name, ...s });
+    for (const [rule, css] of Object.entries(parsed.fixes)) {
+      if (rule in incoming) skipped.push({ file: incoming[rule].file, rule, reason: `also in ${name}, which is used` });
+      incoming[rule] = { file: name, css };
+    }
+  }
+  const plan = { add: {}, replace: {}, unchanged: [], skipped };
+  for (const [rule, { css }] of Object.entries(incoming)) {
+    if (current[rule] === undefined) plan.add[rule] = css;
+    else if (current[rule].trim() === css) plan.unchanged.push(rule);
+    else plan.replace[rule] = css;
+  }
+  return plan;
+}
+
+// Saves each fix on its own, so that when sync storage fills up (100 KB in
+// all) the ones before still count. { saved: [rule], failed: [{ rule, message }] }
+async function saveSiteCssEach(siteCss) {
+  const saved = [];
+  const failed = [];
+  for (const [rule, css] of Object.entries(siteCss)) {
+    try {
+      await saveSiteCss(rule, css);
+      saved.push(rule);
+    } catch (e) {
+      failed.push({ rule, message: e.message });
+    }
+  }
+  return { saved, failed };
+}
