@@ -55,7 +55,8 @@ Things that bit before and shape the rules:
 2. **Settings load** (`loadSettings`, `loadSiteCss`): first `apply()`. It decides with `shouldInvert`: system
    dark, Darkmoder enabled, site not ignored (`matchingRule`), page not dark already.
 3. **`DOMContentLoaded` and `load`**: `checkPage()` reads the colours of `<body>` and `<html>`
-   (`pageLooksDark`), then `apply()` again.
+   (`pageLooksDark`) and, if those look light, of the blocks covering the body (`blocksLookDark`), then `apply()`
+   again.
 4. **Every `apply()`**: sets the class, the brightness variable on `<html>`, the marks, tells the background
    script whether the tab is inverted (toolbar icon colour) and asks for the site fixes this URL needs.
 
@@ -69,6 +70,13 @@ says so. `pageLooksDark` looks at `<body>`, then `<html>`:
 - With no solid background at all (wallpaper behind see-through panels, frosted glass themes), light text
   (luminance above 0.6) means a dark design.
 - Nothing painted: the browser default is white, so light.
+
+When that says light, the blocks covering the body get a say (`blocksLookDark`): some sites leave `<body>` white and
+paint their dark theme on its sections instead (GitHub's blog: a dark header, `<main>` and footer). `solidBlocks`
+collects the outermost elements with a solid background (colour, or only gradients), following wide elements only (a
+quarter of the window or more) a few levels down and skipping fixed ones (overlays). If the dark ones cover more
+than half of the document, the page is dark. Half of the document, not of what is painted: a light page usually
+leaves its content on the body's background, and one dark hero block shouldn't outweigh it.
 
 Computed colours can come back as `lab()`, `oklch()`, `color(display-p3 ...)` and so on, not only `rgb()`.
 `parseColor` turns them all into sRGB first, so near-white `oklch(0.98 0 0)` isn't read as black. Filters don't

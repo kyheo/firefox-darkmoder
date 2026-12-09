@@ -168,6 +168,19 @@ function pageLooksDark(layers) {
   return false; // nothing painted: the browser default is white
 }
 
+// Whether a page with a light <body> is dark all the same, because dark
+// blocks cover it (a header, <main> and a footer, each painted dark, over a
+// white body, as GitHub's blog does). blocks are the outermost elements with
+// a solid background, { dark, area } each; pageArea is the whole document's.
+// More than half of it dark is a dark page. Half, not most of what's painted:
+// a light page usually leaves its content on the body's own background, so
+// one dark hero block would otherwise outweigh the rest.
+function blocksLookDark(blocks, pageArea) {
+  if (!(pageArea > 0)) return false;
+  const darkArea = blocks.reduce((sum, { dark, area }) => (dark ? sum + area : sum), 0);
+  return darkArea > pageArea / 2;
+}
+
 // Whether a dark element is big enough to keep as it is (a black header or
 // footer). Small dark things (buttons, badges) are left to the inversion.
 function isBigBlock(width, height, viewportWidth) {
