@@ -30,6 +30,50 @@ A Firefox extension that puts every website in dark mode while the system is in 
   what it syncs) they follow you to your other machines.
 - `Alt+Shift+D`, and "Dark on <site>" in the page's right-click menu, do the same as that box for the current site.
 
+## Install
+
+From addons.mozilla.org: <https://addons.mozilla.org/firefox/addon/darkmoder/> (Firefox 142 or later, desktop).
+
+## Permissions and privacy
+
+Darkmoder collects nothing and sends nothing anywhere: it has no server and makes no network requests. What it
+asks Firefox for, and why:
+
+- **Access your data for all websites** (`<all_urls>`): to read a page's colours and darken it as it loads, on
+  any site. It reads the page's address (to match your ignored sites and site fixes) and its colours, never what
+  you type or the page's text.
+- **Access browser tabs** (`tabs`): to know which site the toolbar popup, the keyboard shortcut and the right-click
+  entry refer to, so they can switch it on or off.
+- **Menus** (`menus`): the "Dark on <site>" entry in the page's right-click menu.
+- **Scripting** (`scripting`): to add your site fixes to the pages they cover.
+- **Storage** (`storage`): your settings, ignored sites and site fixes, in Firefox's sync storage. With Firefox
+  Sync on they go wherever Firefox Sync sends your add-on data, and nowhere else.
+
+## Support
+
+Report a site that looks wrong, or anything else, on
+[GitHub issues](https://github.com/kyheo/firefox-darkmoder/issues). For a site, say its address and whether the
+system was in dark mode; a [site fix](docs/site-fixes.md) you wrote for it is welcome too.
+
+## Limits
+
+- Darkmoder needs access to every site to darken pages as they load. Firefox lets you switch that off
+  (`about:addons` → Darkmoder → Permissions → "Access your data for all websites") and doesn't always grant it when
+  a signed version is installed. Without it pages load light and only turn dark after a click on the toolbar
+  button. Darkmoder then shows a red `!` on that button and opens its settings page, which has a button to allow
+  it.
+- Firefox doesn't run extensions on `about:` pages, `addons.mozilla.org` or the PDF viewer.
+- The system theme is read through `prefers-color-scheme`, so Firefox's *Settings → Website appearance* (and a dark
+  or light Firefox theme) can override it. With `privacy.resistFingerprinting` on, Firefox always reports light and
+  Darkmoder stays off.
+- Inversion is a blunt tool: a few sites with unusual layering (pictures drawn by `::before`/`::after`, or a
+  background picture on an element taller than one and a half windows, which is taken for a page texture) may show
+  inverted pictures. Turn the site off from the popup if it looks wrong.
+- A filter makes an element the containing block for its positioned children. That's why `<picture>` is never
+  filtered (it broke images on La Nación and Infobae). Kept dark blocks are filtered too, so a dark block with
+  something `position: fixed` inside (a menu or dialog pinned to the window) isn't kept: it inverts with the page
+  instead. An absolutely positioned child placed against something outside a kept block can still move.
+
 ## Layout
 
 ```
@@ -48,13 +92,13 @@ docs/                how it works, and how to write site fixes
 tests/               unit tests for settings.js and detect.js (node --test)
   firefox/           checks in a real Firefox (node tests/firefox/run.js)
 scripts/check        all checks; .githooks/pre-push runs it
-scripts/publish      sign unlisted on AMO (see Install it permanently)
+scripts/publish      sign on AMO (see Releasing)
 ```
 
 How it works inside (the inversion, page detection, site fix injection, messages and storage) is in
 [docs/how-it-works.md](docs/how-it-works.md).
 
-## Try it
+## Run it from source
 
 1. Open `about:debugging#/runtime/this-firefox`.
 2. **Load Temporary Add-on…** and pick `src/manifest.json`.
@@ -85,9 +129,9 @@ those scripts and the workflow read (through `npx`, without installing it) and D
 Run the checks before every push with `git config core.hooksPath .githooks` (once per clone);
 `git push --no-verify` skips them once.
 
-## Install it permanently
+## Releasing
 
-Release Firefox only installs signed extensions. Two options for a personal one:
+Release Firefox only installs signed extensions. Two ways to get one:
 
 - **Sign it unlisted on AMO** (keeps your normal Firefox): create API keys at
   <https://addons.mozilla.org/developers/addon/api/key/> and export them as `WEB_EXT_API_KEY` and
@@ -100,25 +144,6 @@ Release Firefox only installs signed extensions. Two options for a personal one:
   manifest has it already, so it skips the bump.
 - **Firefox Developer Edition or Nightly**: set `xpinstall.signatures.required` to `false` in `about:config`, zip
   the contents of `src/` and install the zip from `about:addons` → gear → *Install Add-on From File*.
-
-## Limits
-
-- Darkmoder needs access to every site to darken pages as they load. Firefox lets you switch that off
-  (`about:addons` → Darkmoder → Permissions → "Access your data for all websites") and doesn't always grant it when
-  a signed version is installed. Without it pages load light and only turn dark after a click on the toolbar
-  button. Darkmoder then shows a red `!` on that button and opens its settings page, which has a button to allow
-  it.
-- Firefox doesn't run extensions on `about:` pages, `addons.mozilla.org` or the PDF viewer.
-- The system theme is read through `prefers-color-scheme`, so Firefox's *Settings → Website appearance* (and a dark
-  or light Firefox theme) can override it. With `privacy.resistFingerprinting` on, Firefox always reports light and
-  Darkmoder stays off.
-- Inversion is a blunt tool: a few sites with unusual layering (pictures drawn by `::before`/`::after`, or a
-  background picture on an element taller than one and a half windows, which is taken for a page texture) may show
-  inverted pictures. Turn the site off from the popup if it looks wrong.
-- A filter makes an element the containing block for its positioned children. That's why `<picture>` is never
-  filtered (it broke images on La Nación and Infobae). Kept dark blocks are filtered too, so a dark block with
-  something `position: fixed` inside (a menu or dialog pinned to the window) isn't kept: it inverts with the page
-  instead. An absolutely positioned child placed against something outside a kept block can still move.
 
 ## Licence
 
