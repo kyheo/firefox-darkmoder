@@ -1,0 +1,22 @@
+<!doctype html>
+<!-- A dark page whose <body> is white: its dark theme is on the blocks covering it, as on GitHub's blog. Darkmoder
+     leaves it alone. The fixed backdrop inside <main> is empty and doesn't count. -->
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <title>Dark blocks over a white body</title>
+    <style>
+      body { margin: 0; background: #fff; color: #eee; font-family: sans-serif; }
+      header, main, footer { background: rgb(1, 4, 9); }
+      header { height: 80px; }
+      main { min-height: 2000px; }
+      footer { height: 300px; }
+      #backdrop { position: fixed; inset: 0; width: 0; height: 0; }
+    </style>
+  </head>
+  <body>
+    <header>Header</header>
+    <main><div id="backdrop"></div><p>Light text in a dark main.</p></main>
+    <footer>Footer</footer>
+  </body>
+</html>

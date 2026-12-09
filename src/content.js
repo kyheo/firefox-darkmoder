@@ -18,10 +18,32 @@ let pageIsDark = false;
 // The decisions themselves are in detect.js. Filters don't change computed
 // colours, so getComputedStyle sees the page's colours, not ours.
 
-// Whether the page is dark already, so it should be left alone.
+// Whether the page is dark already, so it should be left alone: by <body>
+// and <html>, or else by the blocks that cover a light body.
 function detectDarkPage() {
   const layers = [document.body, root].filter(Boolean).map((el) => getComputedStyle(el));
-  return pageLooksDark(layers);
+  if (pageLooksDark(layers)) return true;
+  if (!document.body) return false;
+  return blocksLookDark(solidBlocks(document.body), root.scrollWidth * root.scrollHeight);
+}
+
+// The outermost elements under el with a solid background, as blocksLookDark
+// wants them. Only wide elements are followed (at least a quarter of the
+// window: page sections and columns, not buttons), a few levels deep, so this
+// stays cheap enough for every pass. Fixed elements (overlays, dialog
+// backdrops) cover the window, not the page, and are left out.
+function solidBlocks(el, depth = 0, out = []) {
+  if (depth > 8) return out;
+  for (const child of el.children) {
+    const rect = child.getBoundingClientRect();
+    if (rect.width < window.innerWidth / 4 || !rect.height) continue;
+    const style = getComputedStyle(child);
+    if (style.position === "fixed") continue;
+    const dark = isDarkBackground(style.backgroundColor, style.backgroundImage);
+    if (dark === null) solidBlocks(child, depth + 1, out);
+    else out.push({ dark, area: rect.width * rect.height });
+  }
+  return out;
 }
 
 // On a light page, big dark blocks (a black header or footer) would invert to
@@ -229,7 +251,7 @@ function queueChangedCheck() {
   changedCheckQueued = true;
   whenIdle(() => {
     changedCheckQueued = false;
-    pageIsDark = detectDarkPage(); // cheap: <body> and <html> only
+    pageIsDark = detectDarkPage(); // cheap: <body>, <html> and a few wide blocks
     apply({ onlyChanged: true });
   });
 }

@@ -1,6 +1,7 @@
-// What Darkmoder does to pages: inverting light ones, leaving dark ones,
-// ignored sites and light system mode alone, keeping dark blocks, inverting
-// pictures back, and applying site fixes.
+// What Darkmoder does to pages: inverting light ones, leaving dark ones (by
+// their body or by the blocks covering it), ignored sites and light system
+// mode alone, keeping dark blocks, inverting pictures back, and applying site
+// fixes.
 const { test, beforeEach } = require("node:test");
 const assert = require("node:assert/strict");
 
@@ -48,6 +49,11 @@ exports.tests = (ff) => {
   test("a dark page is left alone", async () => {
     await ff.open(ff.url("example.com", "dark.html"));
     await assertStaysLight("dark page");
+  });
+
+  test("a page dark by the blocks over its white body is left alone", async () => {
+    await ff.open(ff.url("example.com", "dark-blocks.html"));
+    await assertStaysLight("dark blocks page");
   });
 
   test("an ignored site is left alone, other sites aren't", async () => {

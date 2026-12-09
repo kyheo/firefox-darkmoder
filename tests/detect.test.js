@@ -10,7 +10,7 @@ const vm = require("node:vm");
 
 const sandbox = {};
 vm.runInNewContext(fs.readFileSync(path.join(__dirname, "../src/detect.js"), "utf8"), sandbox);
-const { luminanceOf, isDarkBackgroundColor, isDarkBackground, pageLooksDark, isBigBlock, canKeepBlock, isBackgroundPicture, shouldInvert } = sandbox;
+const { luminanceOf, isDarkBackgroundColor, isDarkBackground, pageLooksDark, blocksLookDark, isBigBlock, canKeepBlock, isBackgroundPicture, shouldInvert } = sandbox;
 
 const WHITE = "rgb(255, 255, 255)";
 const BLACK = "rgb(0, 0, 0)";
@@ -137,6 +137,19 @@ test("pageLooksDark falls back to the text colour when nothing has a background"
 test("pageLooksDark calls an unpainted page light, as the browser shows it", () => {
   assert.equal(pageLooksDark([{ backgroundColor: CLEAR, color: CLEAR }, { backgroundColor: CLEAR, color: CLEAR }]), false);
   assert.equal(pageLooksDark([]), false);
+});
+
+test("blocksLookDark wants dark blocks over more than half of the page", () => {
+  const block = (dark, area) => ({ dark, area });
+  // GitHub's blog: dark header, main, section and footer cover a white body.
+  assert.equal(blocksLookDark([block(true, 81), block(true, 5277), block(true, 397), block(true, 426)], 6182), true);
+  // A light page with a dark hero and header: content on the body's own white.
+  assert.equal(blocksLookDark([block(true, 270), block(true, 76), block(true, 400)], 4412), false);
+  // Light blocks don't make dark ones count for more.
+  assert.equal(blocksLookDark([block(true, 400), block(false, 600)], 1000), false);
+  assert.equal(blocksLookDark([block(true, 500)], 1000), false); // exactly half isn't more
+  assert.equal(blocksLookDark([], 1000), false);
+  assert.equal(blocksLookDark([block(true, 10)], 0), false); // nothing laid out yet
 });
 
 test("isBigBlock wants 300px of width (half a narrow window) and 24px of height", () => {
