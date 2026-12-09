@@ -1,5 +1,6 @@
 <!doctype html>
-<!-- A light page: Darkmoder inverts it. The dark header is kept dark, the picture from a stylesheet is inverted back. -->
+<!-- A light page: Darkmoder inverts it. The dark header and the dark gradient lead are kept dark, the picture from a
+     stylesheet is inverted back. -->
 <html>
   <head>
     <meta charset="utf-8" />
@@ -7,6 +8,8 @@
     <style>
       body { margin: 0; background: #fff; color: #222; font-family: sans-serif; }
       #header { background: #111; color: #fff; height: 80px; padding: 0 16px; }
+      /* Dark by its gradient only, as AP News's story lead. */
+      #lead { background-image: linear-gradient(#000, #000, #313132); color: #fff; height: 120px; }
       #banner {
         width: 200px;
         height: 100px;
@@ -16,6 +19,7 @@
   </head>
   <body>
     <div id="header">Header</div>
+    <div id="lead">Lead</div>
     <p id="text">Some text on a white page.</p>
     <div id="banner"></div>
   </body>

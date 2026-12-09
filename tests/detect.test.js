@@ -10,7 +10,7 @@ const vm = require("node:vm");
 
 const sandbox = {};
 vm.runInNewContext(fs.readFileSync(path.join(__dirname, "../src/detect.js"), "utf8"), sandbox);
-const { luminanceOf, isDarkBackgroundColor, pageLooksDark, isBigBlock, canKeepBlock, isBackgroundPicture, shouldInvert } = sandbox;
+const { luminanceOf, isDarkBackgroundColor, isDarkBackground, pageLooksDark, isBigBlock, canKeepBlock, isBackgroundPicture, shouldInvert } = sandbox;
 
 const WHITE = "rgb(255, 255, 255)";
 const BLACK = "rgb(0, 0, 0)";
@@ -98,6 +98,23 @@ test("isDarkBackgroundColor splits at 0.4", () => {
   assert.equal(isDarkBackgroundColor("rgb(103, 103, 103)"), false); // 0.404
   assert.equal(isDarkBackgroundColor(WHITE), false);
   assert.equal(isDarkBackgroundColor(CLEAR), null);
+});
+
+test("isDarkBackground goes by the colour, else by a background of solid gradients", () => {
+  const none = "none";
+  assert.equal(isDarkBackground(BLACK, none), true);
+  assert.equal(isDarkBackground(WHITE, "linear-gradient(rgb(0, 0, 0), rgb(0, 0, 0))"), false); // the colour wins
+  assert.equal(isDarkBackground(CLEAR, none), null);
+  // AP News's story lead: black fading to dark grey, on a transparent colour.
+  assert.equal(isDarkBackground(CLEAR, "linear-gradient(rgb(0, 0, 0), rgb(0, 0, 0), rgb(49, 49, 50))"), true);
+  assert.equal(isDarkBackground(CLEAR, "linear-gradient(rgb(255, 255, 255), rgb(240, 240, 240))"), false);
+  assert.equal(isDarkBackground(CLEAR, "radial-gradient(oklch(0.2 0 0), lab(10 0 0))"), true);
+  // Stops average out: mostly white with a black edge is light.
+  assert.equal(isDarkBackground(CLEAR, "linear-gradient(rgb(255, 255, 255), rgb(255, 255, 255), rgb(0, 0, 0))"), false);
+  // A fade to transparent is an overlay, not a block.
+  assert.equal(isDarkBackground(CLEAR, "linear-gradient(rgba(0, 0, 0, 0), rgb(0, 0, 0))"), null);
+  // A picture with a gradient over it is a background picture, not a block.
+  assert.equal(isDarkBackground(CLEAR, 'linear-gradient(rgb(0, 0, 0), rgb(0, 0, 0)), url("a.jpg")'), null);
 });
 
 test("pageLooksDark goes by the innermost solid background", () => {

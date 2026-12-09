@@ -52,7 +52,7 @@ function decideMarks(els, keptAbove, out) {
   for (const el of els) {
     const style = getComputedStyle(el);
     let keep = false;
-    if (!lastKeep?.contains(el) && isDarkBackgroundColor(style.backgroundColor)) {
+    if (!lastKeep?.contains(el) && isDarkBackground(style.backgroundColor, style.backgroundImage)) {
       const rect = el.getBoundingClientRect();
       keep = isBigBlock(rect.width, rect.height, window.innerWidth) && canKeepBlock(positionsInside(el));
       if (keep) lastKeep = el;

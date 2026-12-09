@@ -131,6 +131,21 @@ function isDarkBackgroundColor(color) {
   return luminance === null ? null : luminance < 0.4;
 }
 
+// Whether an element's background is dark, or null when nothing solid is
+// painted: its background colour, or else the colours of a background made
+// only of gradients (a dark hero block written as linear-gradient(#000, #333)
+// on a transparent colour). Every stop must be solid and their average dark;
+// a gradient that fades to transparent is an overlay, not a block. Gradients
+// with a url() picture are left to isBackgroundPicture.
+function isDarkBackground(backgroundColor, backgroundImage) {
+  const dark = isDarkBackgroundColor(backgroundColor);
+  if (dark !== null || !backgroundImage.includes("gradient(") || backgroundImage.includes("url(")) return dark;
+  const stops = backgroundImage.match(/\b(?:rgba?|lab|lch|oklab|oklch|color)\([^()]*\)/g) ?? [];
+  const luminances = stops.map(luminanceOf);
+  if (!luminances.length || luminances.includes(null)) return null;
+  return luminances.reduce((a, b) => a + b) / luminances.length < 0.4;
+}
+
 // Whether the page is dark already, given the computed backgroundColor and
 // color of <body> and <html>, innermost first ({ backgroundColor, color }
 // each; a missing <body> is left out).
