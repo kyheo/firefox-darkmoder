@@ -131,7 +131,7 @@ async function setSite(hostname, on) {
   await saveSettings({ disabledSites: withSite(disabledSites, hostname, on) });
 }
 
-// Site fixes: CSS of the owner's own for sites that invert badly, applied
+// Site fixes: the user's own CSS for sites that invert badly, applied
 // only while Darkmoder inverts the page. Each site's CSS is its own sync item
 // ("css:" + rule, a rule as for ignored sites), because sync storage allows
 // about 8 KB per item and 100 KB in all; "cssSites" lists the rules, so they

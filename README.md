@@ -1,6 +1,6 @@
 # Darkmoder
 
-A personal Firefox extension that puts every website in dark mode while the system is in dark mode.
+A Firefox extension that puts every website in dark mode while the system is in dark mode.
 
 - It follows the system theme, switching open pages as soon as it changes. In light mode every page is left alone.
 - Light pages are inverted (`filter: invert(1) hue-rotate(180deg)`), with images, video, canvases and iframes

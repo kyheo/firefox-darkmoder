@@ -1,7 +1,8 @@
 # Darkmoder
 
-Personal Firefox extension (Manifest V3, Firefox 142+) that darkens websites. Only for the owner: no store
-listing, no build step, no dependencies. See `README.md` for layout and how to load it.
+Firefox extension (Manifest V3, Firefox 142+) that darkens websites, open source (MPL-2.0) and listed on AMO.
+No build step, no dependencies: AMO reviewers read `src/` as it is, so keep it plain and readable. See
+`README.md` for layout and how to load it.
 
 - Plain JavaScript, no bundler: the extension is the `src/` folder as-is.
 - `settings.js` is loaded before the other scripts (manifest `js`/`scripts` lists, `<script>` in the popup) and
