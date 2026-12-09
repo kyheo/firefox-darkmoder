@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Darkmoder",
-  "version": "0.8.0",
+  "version": "0.9.0",
   "description": "Dark mode for every site while your system is dark: inverts light pages, leaves already-dark ones alone.",
   "homepage_url": "https://github.com/kyheo/firefox-darkmoder",
   "browser_specific_settings": {
