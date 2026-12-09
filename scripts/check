@@ -14,6 +14,14 @@ else
     echo 'node not installed (brew install node): skipped here, CI still runs it'
 fi
 
+echo '== In Firefox (tests/firefox)'
+if command -v node >/dev/null 2>&1; then
+    # Skips itself with a note when it finds no Firefox. CI doesn't run it.
+    node tests/firefox/run.js
+else
+    echo 'node not installed (brew install node): skipped'
+fi
+
 echo '== Manifest, permissions and risky code (web-ext lint)'
 if command -v npx >/dev/null 2>&1; then
     # The version in package.json, which Dependabot keeps up to date.

@@ -160,8 +160,27 @@ script shows a red `!` on the button and, on install or update, opens the settin
 `tests/` runs in Node (`node --test`): `settings.test.js` covers rules, matching, site fix ordering, wrapping,
 export and import (including that the files in `site-fixes/` import), and `detect.test.js` covers the page
 decisions and colour parsing. Everything touching the DOM or `browser.*` is kept out of those two files so they
-stay testable; check it by hand in Firefox. Pages worth a look after a change to the inversion: a light news site
-with photos and a dark header, a site with its own dark mode, Home Assistant, and a site with a strict CSP (gov.uk)
-for site fixes.
+stay testable in Node.
 
-`scripts/check` runs the tests, `web-ext lint` and gitleaks; see the README.
+`tests/firefox/` checks the rest in a real Firefox (`node tests/firefox/run.js`), driven over WebDriver BiDi with
+no dependencies:
+
+- `firefox.js` finds Firefox, starts it headless (`--remote-debugging-port=0`, the port read from its output) with
+  a throwaway profile, and talks BiDi over Node's own `WebSocket`. Prefs in the profile's `user.js` pin the
+  add-on's UUID (`extensions.webextensions.uuids`, so the options page has a known URL), turn on dark mode
+  (`ui.systemUsesDarkTheme`) and point the test host names at this machine (`network.dns.localDomains`).
+  `MOZ_REMOTE_ALLOW_SYSTEM_ACCESS=1` lets BiDi reach extension pages and Firefox's own window, where
+  `Services.prefs` switches the system theme while a page is open.
+- `server.js` serves `pages/` on a free port; `run.js` installs `src/` with `webExtension.install` and runs
+  `options.js` (export and import) and `pages.js` (what happens to pages, and the fixes in `site-fixes/`).
+- Tests run code in the page with `script.evaluate` and read what Darkmoder did: the class on `<html>`, the marks,
+  computed styles (a user stylesheet's effect shows there).
+- BiDi refuses file inputs, dialogs and element lookups in extension pages, so the options tests put `File`s on
+  the input from the page and call its change handler, replace `confirm()` with one that gives the test's answer,
+  and record the export link's click instead of saving a file.
+
+It's not a `*.test.js` file, so `node --test` and CI leave it out. Still worth a look by hand after a change to the
+inversion, on the live sites: a light news site with photos and a dark header, a site with its own dark mode,
+Home Assistant, and a site with a strict CSP (gov.uk) for site fixes.
+
+`scripts/check` runs the tests, the Firefox checks, `web-ext lint` and gitleaks; see the README.

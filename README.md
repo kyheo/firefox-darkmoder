@@ -46,6 +46,7 @@ src/
 site-fixes/          backup of the site fixes in use, one file per site
 docs/                how it works, and how to write site fixes
 tests/               unit tests for settings.js and detect.js (node --test)
+  firefox/           checks in a real Firefox (node tests/firefox/run.js)
 scripts/check        all checks; .githooks/pre-push runs it
 scripts/publish      sign unlisted on AMO (see Install it permanently)
 ```
@@ -66,12 +67,18 @@ A temporary add-on disappears when Firefox restarts.
 `scripts/check` runs everything and stops at the first failure:
 
 - tests: `node --test` (the rule matching and site fixes in `settings.js`, the page checks in `detect.js`)
+- in Firefox: `node tests/firefox/run.js` starts Firefox headless with a throwaway profile, installs `src/` as a
+  temporary add-on and checks the options page (export and import of site fixes) and what Darkmoder does to test
+  pages served locally under real host names (inverting, dark pages, ignored sites, light system mode, the fixes
+  in `site-fixes/`). It takes a few seconds. Firefox is `FIREFOX` if set, else `/Applications/Firefox.app`, else
+  `firefox` on the `PATH`; without one it's skipped with a note. It can't use the native file picker, click the
+  page's dialog buttons (it answers `confirm()` itself) or reach the live sites.
 - `web-ext lint --source-dir=src`: manifest, permissions and risky code (`innerHTML`, `eval`, remote scripts)
 - gitleaks: secrets in files and git history
 
 Node is only a dev tool (the extension has no dependencies); without it, or without gitleaks, those steps are
 skipped with a note. GitHub Actions (`.github/workflows/tests.yml`) runs all of them on every push and pull
-request, and Dependabot keeps the actions up to date once a month. web-ext's version is in `package.json`, which
+request (all but the Firefox checks), and Dependabot keeps the actions up to date once a month. web-ext's version is in `package.json`, which
 those scripts and the workflow read (through `npx`, without installing it) and Dependabot keeps up to date too.
 
 Run the checks before every push with `git config core.hooksPath .githooks` (once per clone);
