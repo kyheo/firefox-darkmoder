@@ -119,3 +119,9 @@ Release Firefox only installs signed extensions. Two options for a personal one:
   filtered (it broke images on La Nación and Infobae). Kept dark blocks are filtered too, so a dark block with
   something `position: fixed` inside (a menu or dialog pinned to the window) isn't kept: it inverts with the page
   instead. An absolutely positioned child placed against something outside a kept block can still move.
+
+## Licence
+
+[Mozilla Public License 2.0](LICENSE). This Source Code Form is subject to the terms of the Mozilla Public License,
+v. 2.0. If a copy of the MPL was not distributed with this file, You can obtain one at
+<https://mozilla.org/MPL/2.0/>.
