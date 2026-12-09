@@ -15,5 +15,7 @@ listing, no build step, no dependencies. See `README.md` for layout and how to l
 - `content.js` adds `darkmoder-on` to `<html>` at `document_start` (system dark only) and removes it once it knows
   the page should stay as is; this avoids a white flash. Keep that order.
 - All styling lives in `dark.css`, gated on `html.darkmoder-on`, with `!important`.
+- `docs/how-it-works.md` describes the design and `docs/site-fixes.md` how to write fixes: update them when a
+  change makes them wrong.
 - Test by loading `src/manifest.json` as a temporary add-on in `about:debugging`. If `web-ext` is installed,
   `web-ext lint --source-dir=src` checks the manifest.

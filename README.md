@@ -22,6 +22,7 @@ A personal Firefox extension that puts every website in dark mode while the syst
   badly, applied only while Darkmoder inverts it. The site is a rule as for ignored sites; every fix that covers the
   page applies, the broadest first. Use `!important`: the fixes are a user stylesheet, so that beats the page's
   styles and Darkmoder's. About 8 KB per site (Firefox's sync storage limit).
+  [docs/site-fixes.md](docs/site-fixes.md) explains how to write them, with examples.
   **Export…** saves every fix to one file and **Import…** reads such files back (several at once): it adds their
   fixes, asks before replacing ones you have, and leaves the others alone. In the file each fix starts with a line
   `/* Site: <rule> */`, as in `site-fixes/`.
@@ -43,10 +44,14 @@ src/
   options/           settings page: ignored sites, site fixes
   icons/             icon.svg (on), icon-off.svg (off: toolbar default)
 site-fixes/          backup of the site fixes in use, one file per site
+docs/                how it works, and how to write site fixes
 tests/               unit tests for settings.js and detect.js (node --test)
 scripts/check        all checks; .githooks/pre-push runs it
 scripts/publish      sign unlisted on AMO (see Install it permanently)
 ```
+
+How it works inside (the inversion, page detection, site fix injection, messages and storage) is in
+[docs/how-it-works.md](docs/how-it-works.md).
 
 ## Try it
 
