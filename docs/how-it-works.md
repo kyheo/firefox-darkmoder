@@ -179,8 +179,8 @@ no dependencies:
   the input from the page and call its change handler, replace `confirm()` with one that gives the test's answer,
   and record the export link's click instead of saving a file.
 
-It's not a `*.test.js` file, so `node --test` leaves it out; CI runs it as a step of its own, on pushes to `main`
-only. Still worth a look by hand after a change to the inversion, on the live sites: a light news site with photos and
+It's not a `*.test.js` file, so `node --test` leaves it out; CI runs it as a step of its own, on every push and pull
+request. Still worth a look by hand after a change to the inversion, on the live sites: a light news site with photos and
 a dark header, a site with its own dark mode, Home Assistant, and a site with a strict CSP (gov.uk) for site fixes.
 
 `scripts/check` runs the tests, the Firefox checks, `web-ext lint` and gitleaks; see the README.

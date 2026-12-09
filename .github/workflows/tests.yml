@@ -1,5 +1,5 @@
 # Runs the tests, the Firefox checks, extension lint and secret scan (as scripts/check does locally) on every push
-# (any branch) and pull request. Linux only: free minutes count 1x there (macOS counts 10x on a private repo).
+# (any branch) and pull request. Linux only: it has Firefox, and the checks don't need anything else.
 name: tests
 
 on:
@@ -26,10 +26,8 @@ jobs:
         run: node --test
 
       # The runner image has Firefox (apt, from the Mozilla team PPA, not a snap). run.js skips itself when it finds
-      # no Firefox: here that would be a broken image, so fail instead. Only on main, to save minutes: branches and
-      # pull requests get these checks from scripts/check (the pre-push hook) instead.
+      # no Firefox: here that would be a broken image, so fail instead.
       - name: In Firefox (tests/firefox)
-        if: github.ref == 'refs/heads/main'
         run: |
           command -v firefox || { echo 'firefox not on the PATH'; exit 1; }
           firefox --version
