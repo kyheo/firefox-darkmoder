@@ -21,19 +21,20 @@ exports.tests = (ff) => {
 
   beforeEach(() => ff.resetStorage());
 
-  test("a light page is inverted, its dark header kept and its picture inverted back", async () => {
+  test("a light page is inverted, its dark header and gradient lead kept and its picture inverted back", async () => {
     await ff.open(ff.url("example.com", "light.html"));
     await ff.waitFor(inverted, [], { what: "inverted" });
     const marks = await ff.waitFor(
       () => {
         const header = document.getElementById("header").hasAttribute("data-darkmoder-keep");
+        const lead = document.getElementById("lead").hasAttribute("data-darkmoder-keep");
         const banner = document.getElementById("banner").hasAttribute("data-darkmoder-bg");
-        return header && banner && { header, banner };
+        return header && lead && banner && { header, lead, banner };
       },
       [],
-      { what: "marks on #header and #banner" },
+      { what: "marks on #header, #lead and #banner" },
     );
-    assert.deepEqual(marks, { header: true, banner: true });
+    assert.deepEqual(marks, { header: true, lead: true, banner: true });
     const look = await ff.run(() => ({
       root: getComputedStyle(document.documentElement).filter,
       brightness: document.documentElement.style.getPropertyValue("--darkmoder-image-brightness"),

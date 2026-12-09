@@ -76,10 +76,11 @@ change computed colours, so this works with the inversion already on.
 
 ### Marks
 
-`decideMarks` walks elements in document order and works out, for each, whether it is a kept block (dark
-background, at least `min(300px, half the window)` wide and 24px tall, no fixed descendants, not inside another
-kept block) and whether it shows a background picture (`url()` in its `background-image`, and not taller than one
-and a half windows: taller ones are page textures, and inverting those back would undo the dark mode).
+`decideMarks` walks elements in document order and works out, for each, whether it is a kept block (dark background,
+its colour or else one made only of solid gradients (`isDarkBackground`), at least `min(300px, half the window)`
+wide and 24px tall, no fixed descendants, not inside another kept block) and whether it shows a background picture
+(`url()` in its `background-image`, and not taller than one and a half windows: taller ones are page textures, and
+inverting those back would undo the dark mode).
 
 All reading happens first, all writing after (`writeMarks`): changing an attribute invalidates styles, and
 writing as it reads would make every following `getComputedStyle` recompute them.
