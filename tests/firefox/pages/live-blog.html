@@ -1,0 +1,38 @@
+<!doctype html>
+<!-- A light page with what Reuters' live pages (an Arena embed) have: photos inside custom elements' shadow roots,
+     which page CSS can't reach, and a dialog over a see-through black veil. -->
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <title>Live blog</title>
+    <style>
+      body { margin: 0; background: #fff; color: #222; font-family: sans-serif; }
+      #header { background: #111; color: #fff; height: 80px; }
+      #veil { position: fixed; inset: 0; background: rgba(0, 0, 0, 0.8); }
+      #dialog { position: fixed; inset: 100px 200px; background: #fff; }
+    </style>
+    <script>
+      const PHOTO =
+        "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='40' height='40'%3E%3Crect width='40' height='40' fill='red'/%3E%3C/svg%3E";
+      // The <img> in each root by its host's id: closed roots can't be reached otherwise.
+      const photos = {};
+      class ShadowPhoto extends HTMLElement {
+        connectedCallback() {
+          const shadow = this.attachShadow({ mode: this.getAttribute("mode") });
+          shadow.innerHTML = `<p>Caption</p><img src="${PHOTO}">`;
+          photos[this.id] = shadow.querySelector("img");
+        }
+      }
+      customElements.define("shadow-photo", ShadowPhoto);
+    </script>
+  </head>
+  <body>
+    <div id="header"><shadow-photo id="kept" mode="open"></shadow-photo></div>
+    <p>Some text on a white page.</p>
+    <shadow-photo id="open" mode="open"></shadow-photo>
+    <shadow-photo id="closed" mode="closed"></shadow-photo>
+    <div id="veil">
+      <div id="dialog"><shadow-photo id="in-dialog" mode="open"></shadow-photo></div>
+    </div>
+  </body>
+</html>

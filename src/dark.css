@@ -80,3 +80,33 @@ html.darkmoder-on [data-darkmoder-keep] :is(img, svg image, [style*="background-
 html.darkmoder-on [data-darkmoder-bg] :is(img, svg image, video, canvas, iframe, embed, object, [style*="background-image"], [data-darkmoder-bg]) {
   filter: none !important;
 }
+
+/*
+ * The same filters as variables, for pictures and media inside shadow roots:
+ * SHADOW_CSS in content.js uses them. They follow the rules above: inverted
+ * back on the page, only dimmed in a kept block, nothing in a background
+ * picture.
+ */
+html.darkmoder-on {
+  --darkmoder-media-filter: invert(1) hue-rotate(180deg);
+  --darkmoder-picture-filter: brightness(var(--darkmoder-image-brightness, 0.65)) invert(1) hue-rotate(180deg);
+  --darkmoder-picture-hover-filter: brightness(1) invert(1) hue-rotate(180deg);
+}
+html.darkmoder-on [data-darkmoder-keep] {
+  --darkmoder-media-filter: none;
+  --darkmoder-picture-filter: brightness(var(--darkmoder-image-brightness, 0.65));
+  --darkmoder-picture-hover-filter: brightness(1);
+}
+html.darkmoder-on :is([style*="background-image"], [data-darkmoder-bg]) {
+  --darkmoder-media-filter: none;
+  --darkmoder-picture-filter: none;
+  --darkmoder-picture-hover-filter: none;
+}
+
+/*
+ * The see-through black layer behind a dialog, marked by content.js: white
+ * here, so it inverts to black instead of a white glare.
+ */
+html.darkmoder-on [data-darkmoder-veil] {
+  background-color: rgba(255, 255, 255, 0.6) !important;
+}

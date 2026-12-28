@@ -201,6 +201,16 @@ function canKeepBlock(descendantPositions) {
   return true;
 }
 
+// Whether an element is a veil: a see-through dark layer pinned over the whole
+// window, behind a dialog. Inverted, it would be a white glare over the page.
+function isVeil(position, backgroundColor, width, height, viewportWidth, viewportHeight) {
+  if (position !== "fixed" || width < viewportWidth * 0.9 || height < viewportHeight * 0.9) return false;
+  const parsed = parseColor(backgroundColor);
+  if (!parsed || parsed.alpha === 0 || parsed.alpha === 1) return false;
+  const [r, g, b] = parsed.rgb;
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b < 0.4;
+}
+
 // Whether an element shows a picture as its background: a url(), not just
 // gradients (those are colours, and invert with the page). Elements much
 // taller than the window are page wrappers with a texture behind all the

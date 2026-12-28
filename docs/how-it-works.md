@@ -32,6 +32,16 @@ so whatever should keep its real colours is inverted a second time, which undoes
 - **Kept blocks**: big dark parts of a light page (a black header), marked `data-darkmoder-keep`, so they stay
   dark instead of turning white. Media and pictures inside them aren't inverted again.
 
+- **Shadow roots**: pictures and media inside custom elements (the photos in the Arena live blogs Reuters uses).
+  `dark.css` doesn't reach into them; a user stylesheet does, closed roots included, so `content.js` has
+  `SHADOW_CSS` injected the way site fixes are, only while the page is inverted. It takes its filters from
+  variables `dark.css` sets, which are inherited into the roots. Nothing inside a root is marked, so dark blocks,
+  stylesheet background pictures and veils in there are still inverted with the page.
+
+**Veils**, the see-through black layers behind dialogs, would invert to a white glare. `content.js` marks them
+`data-darkmoder-veil` and `dark.css` gives them a white that inverts to black. They aren't inverted back like kept
+blocks, since the dialog is often inside.
+
 Inside a kept block or a background picture, the rules that would invert a descendant a third time switch it off
 (`filter: none`). The order of the rules in `dark.css` matters: the background picture rule is last so it wins.
 
@@ -88,7 +98,8 @@ change computed colours, so this works with the inversion already on.
 its colour or else one made only of solid gradients (`isDarkBackground`), at least `min(300px, half the window)`
 wide and 24px tall, no fixed descendants, not inside another kept block) and whether it shows a background picture
 (`url()` in its `background-image`, and not taller than one and a half windows: taller ones are page textures, and
-inverting those back would undo the dark mode).
+inverting those back would undo the dark mode). An element that is `position: fixed` over the whole window with a
+see-through dark background is a veil (`isVeil`) instead.
 
 All reading happens first, all writing after (`writeMarks`): changing an attribute invalidates styles, and
 writing as it reads would make every following `getComputedStyle` recompute them.
@@ -121,7 +132,7 @@ Per-site CSS for pages that invert badly (see [site-fixes.md](site-fixes.md) for
   asks the background script, which calls `scripting.insertCSS` with `origin: "USER"`. A user stylesheet's
   `!important` beats the page's and `dark.css`'s.
 - **Tracking**: the background script can be unloaded between messages, so it keeps no state. The content script
-  sends what to add and what to remove (`darkmoder-css`), and remembers what is injected. Messages go one at a time
+  sends what to add and what to remove (`darkmoder-css`, with `SHADOW_CSS` in the same text), and remembers what is injected. Messages go one at a time
   through a queue, each removing what the previous one added. If one fails, the next pass tries again.
 - **Paths**: rechecked on every pass, so a site that changes page without reloading gets the fixes for its new
   path once the DOM changes.

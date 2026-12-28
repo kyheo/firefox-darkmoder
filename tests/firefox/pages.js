@@ -46,6 +46,41 @@ exports.tests = (ff) => {
     assert.equal(look.text, false);
   });
 
+  test("pictures in shadow roots are inverted back, and only while the page is inverted", async () => {
+    const filters = () => Object.fromEntries(Object.entries(photos).map(([id, img]) => [id, getComputedStyle(img).filter]));
+    const back = "brightness(0.65) invert(1) hue-rotate(180deg)";
+    await ff.open(ff.url("example.com", "live-blog.html"));
+    await ff.waitFor(() => getComputedStyle(photos.open).filter !== "none", [], { what: "shadow picture inverted back" });
+    await ff.waitFor(() => document.getElementById("header").hasAttribute("data-darkmoder-keep"), [], { what: "kept header" });
+    assert.deepEqual(await ff.run(filters), {
+      kept: "brightness(0.65)",
+      open: back,
+      closed: back,
+      "in-dialog": back,
+    });
+    try {
+      await ff.setSystemDark(false);
+      await ff.waitFor(() => getComputedStyle(photos.open).filter === "none", [], { what: "shadow picture left alone" });
+    } finally {
+      await ff.setSystemDark(true);
+    }
+  });
+
+  test("a see-through black veil behind a dialog stays dark", async () => {
+    await ff.open(ff.url("example.com", "live-blog.html"));
+    const veil = () => {
+      const el = document.getElementById("veil");
+      return el.hasAttribute("data-darkmoder-veil") && getComputedStyle(el).backgroundColor;
+    };
+    const white = "rgba(255, 255, 255, 0.6)"; // shows as black
+    assert.equal(await ff.waitFor(veil, [], { what: "veil marked" }), white);
+    // Still so after another full pass, which reads our colour, not the page's.
+    await ff.run(() => document.head.append(document.createElement("style")));
+    await new Promise((r) => setTimeout(r, 2500));
+    assert.equal(await ff.run(veil), white);
+    assert.equal(await ff.run(() => document.getElementById("veil").hasAttribute("data-darkmoder-keep")), false);
+  });
+
   test("a dark page is left alone", async () => {
     await ff.open(ff.url("example.com", "dark.html"));
     await assertStaysLight("dark page");

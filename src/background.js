@@ -9,7 +9,8 @@ browser.runtime.onMessage.addListener((msg, sender) => {
   browser.action.setIcon({ tabId: sender.tab.id, path });
 });
 
-// Site fixes (see siteCssFor): the content script sends the CSS its page
+// Site fixes (see siteCssFor) and the CSS for shadow roots (SHADOW_CSS in
+// content.js): the content script sends the CSS its page
 // should have now and the CSS it had, and keeps track of which is which, since
 // this script can be unloaded between messages. Injected as a user stylesheet:
 // a page's Content-Security-Policy can't block it, and its !important wins

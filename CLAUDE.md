@@ -15,7 +15,8 @@ No build step, no dependencies: AMO reviewers read `src/` as it is, so keep it p
 - Only active while the system is in dark mode (`prefers-color-scheme: dark`, checked in `content.js`).
 - `content.js` adds `darkmoder-on` to `<html>` at `document_start` (system dark only) and removes it once it knows
   the page should stay as is; this avoids a white flash. Keep that order.
-- All styling lives in `dark.css`, gated on `html.darkmoder-on`, with `!important`.
+- All styling lives in `dark.css`, gated on `html.darkmoder-on`, with `!important`. The exception is `SHADOW_CSS` in
+  `content.js`, for shadow roots, injected like the site fixes.
 - `docs/how-it-works.md` describes the design and `docs/site-fixes.md` how to write fixes: update them when a
   change makes them wrong.
 - `tests/firefox/run.js` checks the extension in a real headless Firefox over WebDriver BiDi (`scripts/check` runs

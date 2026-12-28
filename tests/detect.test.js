@@ -10,7 +10,7 @@ const vm = require("node:vm");
 
 const sandbox = {};
 vm.runInNewContext(fs.readFileSync(path.join(__dirname, "../src/detect.js"), "utf8"), sandbox);
-const { luminanceOf, isDarkBackgroundColor, isDarkBackground, pageLooksDark, blocksLookDark, isBigBlock, canKeepBlock, isBackgroundPicture, shouldInvert } = sandbox;
+const { luminanceOf, isDarkBackgroundColor, isDarkBackground, pageLooksDark, blocksLookDark, isBigBlock, canKeepBlock, isVeil, isBackgroundPicture, shouldInvert } = sandbox;
 
 const WHITE = "rgb(255, 255, 255)";
 const BLACK = "rgb(0, 0, 0)";
@@ -184,6 +184,18 @@ test("isBackgroundPicture takes url() images, not gradients", () => {
   assert.equal(isBackgroundPicture('linear-gradient(rgb(0, 0, 0), rgba(0, 0, 0, 0)), url("a.jpg")', 200, 800), true);
   assert.equal(isBackgroundPicture("linear-gradient(rgb(255, 0, 0), rgb(0, 0, 255))", 200, 800), false);
   assert.equal(isBackgroundPicture("none", 200, 800), false);
+});
+
+test("isVeil: a see-through dark layer over the whole window", () => {
+  const veil = (position, color, width = 1000, height = 800) => isVeil(position, color, width, height, 1000, 800);
+  assert.equal(veil("fixed", "rgba(0, 0, 0, 0.8)"), true);
+  assert.equal(veil("fixed", "rgba(0, 0, 0, 0.3)"), true);
+  assert.equal(veil("fixed", "rgba(0, 0, 0, 0.8)", 985), true); // beside a scrollbar
+  assert.equal(veil("absolute", "rgba(0, 0, 0, 0.8)"), false);
+  assert.equal(veil("fixed", "rgba(0, 0, 0, 0.8)", 1000, 80), false); // a bar
+  assert.equal(veil("fixed", "rgba(255, 255, 255, 0.8)"), false);
+  assert.equal(veil("fixed", BLACK), false); // solid: a dark block
+  assert.equal(veil("fixed", CLEAR), false);
 });
 
 test("isBackgroundPicture skips page-sized textures", () => {

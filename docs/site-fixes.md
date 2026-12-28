@@ -31,6 +31,8 @@ What follows from that:
 - **Use `!important` on everything.** The fix is a user stylesheet: its `!important` beats the page's and
   Darkmoder's, even theirs with `!important`. Without it, almost anything on the page wins.
 - **Rules that can't be nested don't work**: `@import`, `@font-face`, `@keyframes`. `@media` and `@supports` do.
+- **Not inside shadow roots** (custom elements that show `#shadow-root` in the Inspector): the selectors start at
+  `<html>`, outside the root. Darkmoder inverts pictures in there back by itself.
 - **Only the page itself, not its iframes.** Darkmoder runs in the top frame only, so a cookie banner in an iframe
   is hidden by hiding the iframe's container on the page (see the politico.eu fix below).
 - It arrives a moment after the page starts loading, so you may see the page without it for an instant.
@@ -88,7 +90,8 @@ Fix one area's background (remember: written inverted, shows as near-black):
 
 - Check the popup first: if it says the site is already dark, or the system is in light mode, fixes don't apply.
 - Open the Inspector on the broken element. Darkmoder's marks show up as attributes: `data-darkmoder-keep` (a dark
-  block kept as it is) and `data-darkmoder-bg` (a background picture inverted back). Elements inverted back, or
+  block kept as it is), `data-darkmoder-bg` (a background picture inverted back) and `data-darkmoder-veil` (the dark
+  layer behind a dialog). Elements inverted back, or
   not, explain most wrong colours.
 - Try the CSS in the Inspector's rules panel on the element first, then copy it into the fix.
 - When the site rule is a path (`example.com/live`), check the page URL is under it: whole path segments only, so

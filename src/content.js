@@ -55,6 +55,20 @@ const KEEP = "data-darkmoder-keep";
 // elements whose image comes from a stylesheet are marked here.
 const BG = "data-darkmoder-bg";
 
+// See-through black layers behind dialogs, which would invert to white ones.
+// dark.css gives them a colour that inverts to black. Not kept like a dark
+// block: the dialog is often inside, and would be inverted back with it.
+const VEIL = "data-darkmoder-veil";
+
+// Once marked, the computed colour is dark.css's, not the page's, so a marked
+// veil stays one for as long as it covers the window.
+function looksLikeVeil(el, style) {
+  if (style.position !== "fixed") return false; // before reading the layout
+  const { width, height } = el.getBoundingClientRect();
+  const color = el.hasAttribute(VEIL) ? "rgba(0, 0, 0, 0.5)" : style.backgroundColor;
+  return isVeil(style.position, color, width, height, window.innerWidth, window.innerHeight);
+}
+
 // The computed position of every element inside el, read as canKeepBlock asks
 // for them. Only dark blocks big enough to keep get here, so this is rare.
 // Hidden menus count too: display: none doesn't change the computed position.
@@ -66,15 +80,16 @@ function* positionsInside(el) {
 }
 
 // Works out the marks for els, in document order, into out (element ->
-// { keep, bg }). keptAbove is a kept block that contains them all, if any.
+// { keep, bg, veil }). keptAbove is a kept block that contains them all, if any.
 // Only the outermost dark blocks are kept: a block's descendants come right
 // after it, so checking the last kept block is enough.
 function decideMarks(els, keptAbove, out) {
   let lastKeep = keptAbove;
   for (const el of els) {
     const style = getComputedStyle(el);
+    const veil = looksLikeVeil(el, style);
     let keep = false;
-    if (!lastKeep?.contains(el) && isDarkBackground(style.backgroundColor, style.backgroundImage)) {
+    if (!veil && !lastKeep?.contains(el) && isDarkBackground(style.backgroundColor, style.backgroundImage)) {
       const rect = el.getBoundingClientRect();
       keep = isBigBlock(rect.width, rect.height, window.innerWidth) && canKeepBlock(positionsInside(el));
       if (keep) lastKeep = el;
@@ -85,16 +100,17 @@ function decideMarks(els, keptAbove, out) {
       !keep &&
       style.backgroundImage.includes("url(") &&
       isBackgroundPicture(style.backgroundImage, el.getBoundingClientRect().height, window.innerHeight);
-    out.set(el, { keep, bg });
+    out.set(el, { keep, bg, veil });
   }
 }
 
 // Written after all the reading: a change of attribute invalidates styles, so
 // writing as we go would make every following read recompute them.
 function writeMarks(out) {
-  for (const [el, { keep, bg }] of out) {
+  for (const [el, { keep, bg, veil }] of out) {
     el.toggleAttribute(KEEP, keep);
     el.toggleAttribute(BG, bg);
+    el.toggleAttribute(VEIL, veil);
   }
 }
 
@@ -102,8 +118,8 @@ function writeMarks(out) {
 function markAll(on) {
   const out = new Map();
   if (on && document.body) decideMarks(document.body.querySelectorAll("*"), null, out);
-  for (const el of document.querySelectorAll(`[${KEEP}], [${BG}]`)) {
-    if (!out.has(el)) out.set(el, { keep: false, bg: false });
+  for (const el of document.querySelectorAll(`[${KEEP}], [${BG}], [${VEIL}]`)) {
+    if (!out.has(el)) out.set(el, { keep: false, bg: false, veil: false });
   }
   writeMarks(out);
 }
@@ -164,18 +180,33 @@ function apply({ onlyChanged = false } = {}) {
   changedParents.clear();
   addedElements.clear();
   reportState(on);
-  applySiteCss();
+  applyUserCss(on);
 }
 
-// The site fixes for this URL, injected by the background script (see there).
+// Pictures and media inside shadow roots (custom elements, such as the photos
+// in Arena's live blogs on Reuters). A page's stylesheets, dark.css included,
+// don't reach in there, but a user stylesheet does, in closed roots too. Its
+// selectors can't see out of the root, though: ":not(:root *)" is what limits
+// it to shadow roots, and it can't tell whether the page is inverted, so it's
+// only injected while it is. The filters come from dark.css as variables,
+// which are inherited into the roots.
+const SHADOW_CSS = `
+:is(video, canvas, iframe, embed, object):not(:root *) { filter: var(--darkmoder-media-filter) !important; }
+:is(img, image, [style*="background-image"]):not(:root *) { filter: var(--darkmoder-picture-filter) !important; }
+:is(img, image, [style*="background-image"]):not(:root *):hover { filter: var(--darkmoder-picture-hover-filter) !important; }
+[style*="background-image"]:not(:root *) :is(img, image, video, canvas, iframe, embed, object, [style*="background-image"]) { filter: none !important; }
+`;
+
+// SHADOW_CSS and the site fixes for this URL, injected by the background
+// script (see there).
 // Rechecked on every pass, so a site that changes page without reloading gets
 // the fixes for its new path. Messages go one at a time, so each removes what
 // the one before it added.
 let wantedCss = "";
 let injectedCss = "";
 let cssQueue = Promise.resolve();
-function applySiteCss() {
-  const css = siteCssFor(location.href, siteCss);
+function applyUserCss(on) {
+  const css = (on ? SHADOW_CSS : "") + siteCssFor(location.href, siteCss);
   if (css === wantedCss) return;
   wantedCss = css;
   cssQueue = cssQueue.then(async () => {
