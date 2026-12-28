@@ -205,20 +205,84 @@ function siteCssFor(url, siteCss) {
     .join("");
 }
 
-// Export and import of site fixes, as one plain text file of sections: a line
-// "/* Site: <rule> */", then that fix's CSS up to the next such line. Text
-// before the first one is ignored. The files in the repository's site-fixes/
+// Export and import of every setting, as one plain text file. First the
+// settings that aren't CSS, one per line (see SETTING_LINE). Then the site
+// fixes, in sections: a line "/* Site: <rule> */", then that fix's CSS up to
+// the next such line. Other text before the first section is ignored. The files in the repository's site-fixes/
 // folder are in this form too. A rule with "*/" in its path stays as it is:
 // the header is read up to the last "*/" on its line.
 const SITE_CSS_HEADER = /^\s*\/\*\s*site:\s*(.*?)\s*\*\/\s*$/i;
 
-function siteCssToText(siteCss) {
+// "/* Ignored site: <rule> */", "/* Picture brightness: 0.65 */" and
+// "/* Enabled: on */" (or off).
+const SETTING_LINE = /^\s*\/\*\s*(ignored site|picture brightness|enabled):\s*(.*?)\s*\*\/\s*$/i;
+
+function settingsToText({ enabled, disabledSites, imageBrightness }, siteCss) {
+  const lines = [
+    `/* Enabled: ${enabled ? "on" : "off"} */`,
+    `/* Picture brightness: ${imageBrightness} */`,
+    ...disabledSites.map((rule) => `/* Ignored site: ${rule} */`),
+  ];
   const sections = Object.keys(siteCss)
     .sort(compareRules)
     .map((rule) => `/* Site: ${rule} */\n${siteCss[rule].trim()}\n`);
-  return ["/* Darkmoder site fixes: import them in Darkmoder's settings, Site fixes, Import. */\n", ...sections].join(
-    "\n",
-  );
+  const intro = "/* Darkmoder settings: import them in Darkmoder's settings, Export and import, Import. */\n";
+  return [intro, `${lines.join("\n")}\n`, ...sections].join("\n");
+}
+
+// The settings in a file other than the site fixes: { settings, skipped:
+// [{ rule, reason }] }. settings has only what the file has. Only lines before
+// the first fix count, so a comment in a fix's CSS is never taken for one.
+function settingsFromText(text) {
+  const settings = {};
+  const skipped = [];
+  for (const line of text.split(/\r?\n/)) {
+    if (SITE_CSS_HEADER.test(line)) break;
+    const found = SETTING_LINE.exec(line);
+    if (!found) continue;
+    const [, name, value] = found;
+    switch (name.toLowerCase()) {
+      case "ignored site": {
+        const rule = normalizeRule(value);
+        if (rule) settings.disabledSites = [...new Set([...(settings.disabledSites ?? []), rule])];
+        else skipped.push({ rule: value, reason: "not a domain or domain/path" });
+        break;
+      }
+      case "picture brightness": {
+        const { min, max } = IMAGE_BRIGHTNESS;
+        const number = value ? Number(value) : NaN;
+        if (number >= min && number <= max) settings.imageBrightness = number;
+        else skipped.push({ rule: `Picture brightness ${value}`, reason: `not a number from ${min} to ${max}` });
+        break;
+      }
+      case "enabled":
+        if (/^(on|off)$/i.test(value)) settings.enabled = value.toLowerCase() === "on";
+        else skipped.push({ rule: `Enabled ${value}`, reason: "not on or off" });
+        break;
+    }
+  }
+  return { settings, skipped };
+}
+
+// What importing these files would do to the current settings, the site fixes
+// aside: ignore (rules to add to the ignored sites; none are removed), change
+// ({ imageBrightness, enabled }, those that differ), unchanged (how many are
+// already the same) and skipped ([{ file, rule, reason }]). The last file wins.
+function settingsImportPlan(current, files) {
+  const rules = new Set();
+  const values = {};
+  const skipped = [];
+  for (const { name, text } of files) {
+    const { settings, skipped: bad } = settingsFromText(text);
+    for (const s of bad) skipped.push({ file: name, ...s });
+    const { disabledSites = [], ...others } = settings;
+    for (const rule of disabledSites) rules.add(rule);
+    Object.assign(values, others);
+  }
+  const ignore = [...rules].filter((rule) => !current.disabledSites.includes(rule));
+  const change = Object.fromEntries(Object.entries(values).filter(([key, value]) => current[key] !== value));
+  const unchanged = rules.size - ignore.length + Object.keys(values).length - Object.keys(change).length;
+  return { ignore, change, unchanged, skipped };
 }
 
 // { fixes: { rule: css }, skipped: [{ rule, reason }] }. Rules come back in

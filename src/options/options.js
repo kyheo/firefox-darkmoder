@@ -166,73 +166,123 @@ async function startFixes() {
 
 startFixes();
 
-// Export and import (see siteCssToText and siteCssImportPlan).
-const fixFiles = document.getElementById("fixFiles");
-const transferStatus = document.getElementById("fixTransferStatus");
+// Export and import of every setting (see settingsToText, settingsImportPlan
+// and siteCssImportPlan).
+const importFiles = document.getElementById("importFiles");
+const transferStatus = document.getElementById("transferStatus");
 
 function showTransfer(message, isError = false) {
   transferStatus.textContent = message;
   transferStatus.classList.toggle("error", isError);
 }
 
-document.getElementById("fixExport").onclick = async () => {
-  const all = await loadSiteCss();
-  const count = Object.keys(all).length;
-  if (!count) {
-    showTransfer("No site fixes to export.", true);
-    return;
-  }
-  const blob = new Blob([siteCssToText(all)], { type: "text/css" });
+const count = (n, one, many) => `${n} ${n === 1 ? one : many}`;
+const countFixes = (n) => count(n, "fix", "fixes");
+const countIgnored = (n) => count(n, "ignored site", "ignored sites");
+
+document.getElementById("export").onclick = async () => {
+  const [settings, siteCss] = await Promise.all([loadSettings(), loadSiteCss()]);
+  const blob = new Blob([settingsToText(settings, siteCss)], { type: "text/css" });
   const link = document.createElement("a");
   link.href = URL.createObjectURL(blob);
-  link.download = "darkmoder-site-fixes.css";
+  link.download = "darkmoder-settings.css";
   document.body.append(link);
   link.click();
   link.remove();
   setTimeout(() => URL.revokeObjectURL(link.href), 60000);
-  showTransfer(`Exported ${count} ${count === 1 ? "fix" : "fixes"}.`);
+  const ignored = countIgnored(settings.disabledSites.length);
+  showTransfer(`Exported all settings, with ${ignored} and ${countFixes(Object.keys(siteCss).length)}.`);
 };
 
-document.getElementById("fixImport").onclick = () => {
+document.getElementById("import").onclick = () => {
   showTransfer("");
-  fixFiles.value = ""; // so picking the same files again still counts as a change
-  fixFiles.click();
+  importFiles.value = ""; // so picking the same files again still counts as a change
+  importFiles.click();
 };
 
-const listOf = (rules) => rules.map((rule) => `  ${rule}`).join("\n");
-const skippedLines = (skipped) =>
-  skipped.map(({ file, rule, reason }) => `  ${rule} (${file}): ${reason}`).join("\n");
+const listOf = (lines) => lines.map((line) => `  ${line}`).join("\n");
+const skippedLines = (skipped) => listOf(skipped.map(({ file, rule, reason }) => `${rule} (${file}): ${reason}`));
 
-fixFiles.onchange = async () => {
-  const files = await Promise.all([...fixFiles.files].map(async (f) => ({ name: f.name, text: await f.text() })));
+// The changed values of settingsImportPlan, as lines to show.
+function changeLines(change, current) {
+  const percent = (value) => `${Math.round(value * 100)}%`;
+  const onOff = (value) => (value ? "on" : "off");
+  const lines = [];
+  if ("imageBrightness" in change) {
+    lines.push(`Picture brightness: ${percent(current.imageBrightness)} to ${percent(change.imageBrightness)}`);
+  }
+  if ("enabled" in change) lines.push(`Enabled everywhere: ${onOff(current.enabled)} to ${onOff(change.enabled)}`);
+  return lines;
+}
+
+// Saves what settingsImportPlan found. { saved: [text], failed: [{ rule, message }] }
+async function saveImportedSettings({ ignore, change }) {
+  const saved = [];
+  const failed = [];
+  const attempt = async (what, values) => {
+    try {
+      await saveSettings(values);
+      saved.push(what);
+      return true;
+    } catch (e) {
+      failed.push({ rule: what, message: e.message });
+      return false;
+    }
+  };
+  if (ignore.length) {
+    const { disabledSites } = await loadSettings();
+    const merged = [...new Set([...disabledSites, ...ignore])];
+    // Added to the box above as it is, so edits not saved yet aren't lost.
+    if (await attempt(countIgnored(ignore.length), { disabledSites: merged })) {
+      rulesBox.value = [rulesBox.value.trimEnd(), ...ignore].filter(Boolean).join("\n");
+    }
+  }
+  if ("imageBrightness" in change) await attempt("picture brightness", { imageBrightness: change.imageBrightness });
+  if ("enabled" in change) await attempt("enabled everywhere", { enabled: change.enabled });
+  return { saved, failed };
+}
+
+importFiles.onchange = async () => {
+  const files = await Promise.all([...importFiles.files].map(async (f) => ({ name: f.name, text: await f.text() })));
   if (!files.length) return;
+  const current = await loadSettings();
+  const settingsPlan = settingsImportPlan(current, files);
   const plan = siteCssImportPlan(await loadSiteCss(), files);
   const add = Object.keys(plan.add);
   const replace = Object.keys(plan.replace);
-  const skippedNote = plan.skipped.length ? `\n\nSkipped:\n${skippedLines(plan.skipped)}` : "";
-  if (!add.length && !replace.length) {
-    const same = plan.unchanged.length ? `${plan.unchanged.length} already the same.` : "No site fixes in the file.";
-    showTransfer(`Nothing to import: ${same}${skippedNote}`, plan.skipped.length > 0);
+  const changes = changeLines(settingsPlan.change, current);
+  const unchanged = settingsPlan.unchanged + plan.unchanged.length;
+  const skipped = [...settingsPlan.skipped, ...plan.skipped];
+  const skippedNote = skipped.length ? `\n\nSkipped:\n${skippedLines(skipped)}` : "";
+  if (![settingsPlan.ignore, changes, add, replace].some((list) => list.length)) {
+    const same = unchanged ? `${unchanged} already the same.` : "No settings in the file.";
+    showTransfer(`Nothing to import: ${same}${skippedNote}`, skipped.length > 0);
     return;
   }
   const question = [
-    add.length && `Add:\n${listOf(add)}`,
-    replace.length && `Replace:\n${listOf(replace)}`,
-    plan.unchanged.length && `Already the same: ${plan.unchanged.length}`,
+    settingsPlan.ignore.length && `Ignore sites:\n${listOf(settingsPlan.ignore)}`,
+    changes.length && `Change:\n${listOf(changes)}`,
+    add.length && `Add fixes:\n${listOf(add)}`,
+    replace.length && `Replace fixes:\n${listOf(replace)}`,
+    unchanged && `Already the same: ${unchanged}`,
   ]
     .filter(Boolean)
     .join("\n\n");
-  if (!confirm(`Import site fixes?\n\n${question}${skippedNote}`)) return;
-  const { saved, failed } = await saveSiteCssEach({ ...plan.add, ...plan.replace });
+  if (!confirm(`Import settings?\n\n${question}${skippedNote}`)) return;
+  const settingsResult = await saveImportedSettings(settingsPlan);
+  const fixesResult = await saveSiteCssEach({ ...plan.add, ...plan.replace });
   await loadFixes();
   // The fix being edited was replaced: show what it is now.
   if (editing && plan.replace[editing] !== undefined) edit(editing);
   else markCurrent();
+  const saved = [...settingsResult.saved];
+  if (fixesResult.saved.length) saved.push(countFixes(fixesResult.saved.length));
+  const failed = [...settingsResult.failed, ...fixesResult.failed];
   const failedNote = failed.length
-    ? `\n\nNot saved (sync storage holds 100 KB in all):\n${failed.map((f) => `  ${f.rule}: ${f.message}`).join("\n")}`
+    ? `\n\nNot saved (sync storage holds 8 KB per item and 100 KB in all):\n${listOf(failed.map((f) => `${f.rule}: ${f.message}`))}`
     : "";
   showTransfer(
-    `Imported ${saved.length} ${saved.length === 1 ? "fix" : "fixes"}.${failedNote}${skippedNote}`,
-    failed.length > 0 || plan.skipped.length > 0,
+    `Imported ${saved.join(", ") || "nothing"}.${failedNote}${skippedNote}`,
+    failed.length > 0 || skipped.length > 0,
   );
 };

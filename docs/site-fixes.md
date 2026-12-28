@@ -101,5 +101,6 @@ Fix one area's background (remember: written inverted, shows as near-black):
 
 - About 8 KB per site and 100 KB for all fixes together (Firefox's sync storage). The settings page shows the
   size as you type.
-- Fixes sync with the rest of the settings. As a backup outside Firefox, **Export…** saves them all to one file,
-  and `site-fixes/` in this repository keeps one file per fix in the same form. **Import…** reads either back.
+- Fixes sync with the rest of the settings. As a backup outside Firefox, **Export…** saves them all to one file with
+  the other settings, and `site-fixes/` in this repository keeps one file per fix in the same form. **Import…** reads
+  either back.

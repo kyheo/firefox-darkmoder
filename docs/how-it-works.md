@@ -165,6 +165,12 @@ Old layouts, cleaned up by `background.js` at start: settings were in `storage.l
 (`moveSettingsToSync`, merging ignored sites with any synced ones), and `forcedSites` (sites inverted though dark)
 existed up to 0.4.0.
 
+Firefox deletes all of it when the extension is removed, a temporary add-on included. **Export…** on the settings page
+is the backup: one text file (`settingsToText`) with a comment line for each setting that isn't CSS
+(`/* Ignored site: … */`, `/* Picture brightness: … */`, `/* Enabled: … */`), then the site fixes, each under its
+`/* Site: … */` line. Settings come before the first fix, where versions that only knew fixes ignore them, and are only
+read there, so a comment in a fix's CSS isn't taken for one. **Import…** adds ignored sites and never removes any.
+
 A rule is a domain (`example.com`, subdomains included), a domain with a path (`example.com/live`, that path and
 below, not `/lively`), or a host with a port. `normalizeRule` accepts a pasted URL and returns the stored form.
 

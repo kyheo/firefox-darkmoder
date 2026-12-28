@@ -23,9 +23,11 @@ A Firefox extension that puts every website in dark mode while the system is in 
   page applies, the broadest first. Use `!important`: the fixes are a user stylesheet, so that beats the page's
   styles and Darkmoder's. About 8 KB per site (Firefox's sync storage limit).
   [docs/site-fixes.md](docs/site-fixes.md) explains how to write them, with examples.
-  **Export…** saves every fix to one file and **Import…** reads such files back (several at once): it adds their
-  fixes, asks before replacing ones you have, and leaves the others alone. In the file each fix starts with a line
-  `/* Site: <rule> */`, as in `site-fixes/`.
+- **Export and import** (same settings page): **Export…** saves all your settings to one file (ignored sites, picture
+  brightness, whether Darkmoder is enabled, site fixes) and **Import…** reads such files back (several at once). It
+  shows what would change and asks first; ignored sites and fixes that aren't in the files stay. In the file each fix
+  starts with a line `/* Site: <rule> */`, as in `site-fixes/`. Keep a copy: Firefox deletes the settings when
+  Darkmoder is removed.
 - Settings, ignored sites and site fixes are kept in Firefox's sync storage, so with Firefox Sync on (and add-ons ticked in
   what it syncs) they follow you to your other machines.
 - `Alt+Shift+D`, and "Dark on <site>" in the page's right-click menu, do the same as that box for the current site.
@@ -108,13 +110,20 @@ How it works inside (the inversion, page detection, site fix injection, messages
 
 A temporary add-on disappears when Firefox restarts.
 
+> **Warning: a temporary add-on can cost you your settings.** It has the same ID as the installed Darkmoder, so they
+> share settings, and Firefox deletes an extension's settings when it is removed, temporary ones included. Before
+> loading it in the Firefox you use every day, save your settings with **Export…** in Darkmoder's settings (**Import…**
+> brings them back). Better, test in a separate profile (`about:profiles`), or set
+> `extensions.webextensions.keepStorageOnUninstall` to `true` in `about:config`, which makes Firefox keep the data
+> of every extension you remove.
+
 ## Checks
 
 `scripts/check` runs everything and stops at the first failure:
 
 - tests: `node --test` (the rule matching and site fixes in `settings.js`, the page checks in `detect.js`)
 - in Firefox: `node tests/firefox/run.js` starts Firefox headless with a throwaway profile, installs `src/` as a
-  temporary add-on and checks the options page (export and import of site fixes) and what Darkmoder does to test
+  temporary add-on and checks the options page (export and import of the settings) and what Darkmoder does to test
   pages served locally under real host names (inverting, dark pages, ignored sites, light system mode, the fixes
   in `site-fixes/`). It takes a few seconds. Firefox is `FIREFOX` if set, else `/Applications/Firefox.app`, else
   `firefox` on the `PATH`; without one it's skipped with a note. It can't use the native file picker, click the

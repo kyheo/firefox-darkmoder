@@ -19,7 +19,9 @@ const {
   siteCssRulesFor,
   siteCssFor,
   siteCssBytes,
-  siteCssToText,
+  settingsToText,
+  settingsFromText,
+  settingsImportPlan,
   siteCssFromText,
   siteCssImportPlan,
 } = sandbox;
@@ -173,7 +175,7 @@ test("exported site fixes import back as they were", () => {
     "example.com": "/* note */\n.logo { filter: none !important; }\n",
     "other.org:8080": "& body { overflow: auto !important; }",
   };
-  const text = siteCssToText(fixes);
+  const text = settingsToText({ enabled: true, disabledSites: [], imageBrightness: 0.65 }, fixes);
   // Broadest first, each under its header.
   assert.ok(text.indexOf("/* Site: example.com */") < text.indexOf("/* Site: example.com/live */"), text);
   assert.deepEqual(plain(siteCssFromText(text)), {
@@ -238,5 +240,50 @@ test("an import plan adds, replaces, keeps the same, and leaves other fixes alon
       { file: "two.css", rule: "bad!", reason: "not a domain or domain/path" },
       { file: "one.css", rule: "both.com", reason: "also in two.css, which is used" },
     ],
+  });
+});
+
+test("exported settings import back as they were, apart from the fixes", () => {
+  const settings = { enabled: false, disabledSites: ["example.com", "a.com/a*/b", "ha.local:8123"], imageBrightness: 0.8 };
+  // A comment in a fix that looks like a setting isn't one.
+  const fixes = { "example.org": "/* Enabled: on */\na { color: red; }" };
+  const text = settingsToText(settings, fixes);
+  assert.deepEqual(plain(settingsFromText(text)), { settings, skipped: [] });
+  assert.deepEqual(plain(siteCssFromText(text)), { fixes, skipped: [] });
+});
+
+test("importing settings skips values that aren't usable", () => {
+  const text = [
+    "/* Ignored site: not a domain! */",
+    "/* Picture brightness: 7 */",
+    "/* Picture brightness: */",
+    "/* Enabled: maybe */",
+    "/* ignored SITE: https://Example.com/ */",
+  ].join("\n");
+  const { settings, skipped } = plain(settingsFromText(text));
+  assert.deepEqual(settings, { disabledSites: ["example.com"] });
+  assert.deepEqual(
+    skipped.map((s) => s.rule),
+    ["not a domain!", "Picture brightness 7", "Picture brightness ", "Enabled maybe"],
+  );
+});
+
+test("a settings import plan adds ignored sites and changes only what differs", () => {
+  const current = { enabled: true, disabledSites: ["a.com", "b.com"], imageBrightness: 0.65 };
+  const files = [
+    { name: "1", text: "/* Ignored site: b.com */\n/* Picture brightness: 0.5 */\n/* Enabled: on */" },
+    { name: "2", text: "/* Ignored site: c.com */\n/* Picture brightness: 0.9 */" },
+  ];
+  assert.deepEqual(plain(settingsImportPlan(current, files)), {
+    ignore: ["c.com"],
+    change: { imageBrightness: 0.9 },
+    unchanged: 2,
+    skipped: [],
+  });
+  assert.deepEqual(plain(settingsImportPlan(current, [{ name: "old", text: "/* Site: a.com */\na {}" }])), {
+    ignore: [],
+    change: {},
+    unchanged: 0,
+    skipped: [],
   });
 });
